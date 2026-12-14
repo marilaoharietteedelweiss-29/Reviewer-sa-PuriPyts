@@ -1,0 +1,1829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PuriPyts — Code Reviewer (Defense Prep)</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #161923;
+    --panel2: #1c2030;
+    --border: #2a2f42;
+    --text: #e4e6f0;
+    --muted: #9aa0b4;
+    --accent: #7dd3fc;
+    --accent2: #fca5a5;
+    --code-bg: #0b0d13;
+    --why: #fde68a;
+    --how: #86efac;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    min-height: 100vh;
+  }
+  nav#toc {
+    width: 300px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 20px 14px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  nav#toc h1 {
+    font-size: 17px;
+    margin: 0 0 4px 0;
+    color: var(--accent);
+  }
+  nav#toc p.sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin: 0 0 18px 0;
+    line-height: 1.5;
+  }
+  nav#toc .member-block {
+    margin-bottom: 16px;
+    border-left: 2px solid var(--border);
+    padding-left: 10px;
+  }
+  nav#toc .member-block.m1 { border-left-color: #7dd3fc; }
+  nav#toc .member-block.m2 { border-left-color: #fca5a5; }
+  nav#toc .member-block.m3 { border-left-color: #86efac; }
+  nav#toc .member-block.m4 { border-left-color: #fcd34d; }
+  nav#toc a.member-link {
+    display: block;
+    font-weight: 700;
+    font-size: 13.5px;
+    color: var(--text);
+    text-decoration: none;
+    padding: 4px 0;
+  }
+  nav#toc a.member-link:hover { color: var(--accent); }
+  nav#toc a.part-link {
+    display: block;
+    font-size: 12.5px;
+    color: var(--muted);
+    text-decoration: none;
+    padding: 3px 0 3px 10px;
+    border-left: 1px dashed var(--border);
+    margin-left: 2px;
+  }
+  nav#toc a.part-link:hover { color: var(--accent); border-left-color: var(--accent); }
+  nav#toc a.overview-link {
+    display: block;
+    font-weight: 700;
+    font-size: 13.5px;
+    color: var(--text);
+    text-decoration: none;
+    padding: 6px 0;
+    margin-bottom: 10px;
+  }
+  nav#toc a.overview-link:hover { color: var(--accent); }
+
+  main {
+    flex: 1;
+    padding: 36px 48px 120px 48px;
+    max-width: 980px;
+  }
+  h2.member-title {
+    font-size: 26px;
+    margin-top: 60px;
+    padding-bottom: 10px;
+    border-bottom: 3px solid var(--accent);
+    scroll-margin-top: 20px;
+  }
+  h2.member-title.m2 { border-bottom-color: #fca5a5; }
+  h2.member-title.m3 { border-bottom-color: #86efac; }
+  h2.member-title.m4 { border-bottom-color: #fcd34d; }
+  .role-tag {
+    display: inline-block;
+    font-size: 12px;
+    background: var(--panel2);
+    color: var(--muted);
+    padding: 3px 10px;
+    border-radius: 12px;
+    margin-left: 10px;
+    vertical-align: middle;
+  }
+  h3.file-title {
+    font-size: 20px;
+    margin-top: 44px;
+    color: var(--accent);
+    scroll-margin-top: 20px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+  }
+  h2.member-title.m2 ~ h3.file-title, .m2-file { color: #fca5a5; }
+  .file-path {
+    font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: -6px;
+    margin-bottom: 20px;
+  }
+  .chunk {
+    margin: 26px 0 34px 0;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .chunk h4 {
+    margin: 0;
+    padding: 10px 16px;
+    background: var(--panel2);
+    font-size: 14.5px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--border);
+  }
+  .chunk pre {
+    margin: 0;
+    padding: 14px 16px;
+    background: var(--code-bg);
+    overflow-x: auto;
+    font-size: 12.8px;
+    line-height: 1.55;
+  }
+  .chunk code {
+    font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+    color: #d4d8ea;
+  }
+  .explain {
+    padding: 14px 16px 18px 16px;
+  }
+  .explain p { margin: 8px 0; line-height: 1.65; font-size: 14.5px; }
+  .explain .why b, .explain .how b {
+    display: inline-block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-right: 8px;
+  }
+  .explain .why b { background: rgba(253,230,138,0.15); color: var(--why); }
+  .explain .how b { background: rgba(134,239,172,0.15); color: var(--how); }
+  .intro-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 18px 0;
+    line-height: 1.7;
+  }
+  .intro-box p { margin: 10px 0; }
+  code.inline {
+    background: var(--panel2);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: Consolas, monospace;
+    font-size: 13px;
+    color: var(--accent);
+  }
+  .diagram {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    font-family: Consolas, monospace;
+    font-size: 12.5px;
+    white-space: pre;
+    overflow-x: auto;
+    color: #d4d8ea;
+  }
+  .top-link {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .top-link:hover { color: var(--accent); }
+  .badge-note {
+    background: rgba(125,211,252,0.1);
+    border-left: 3px solid var(--accent);
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13.5px;
+    margin: 14px 0;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+
+<nav id="toc">
+  <h1>PuriPyts Reviewer</h1>
+  <p class="sub">Chunk-by-chunk nga explanation sa code, para sa defense prep. Click ra sa name/part para ma-jump dayon didto.</p>
+
+  <a class="overview-link" href="#overview">📖 Overview / Architecture</a>
+
+  <div class="member-block m1">
+    <a class="member-link" href="#hariette">Hariette Edelweiss Marilao <span style="font-weight:400;color:var(--muted);">(Leader)</span></a>
+    <a class="part-link" href="#hariette-base">base.py — BaseCleaner</a>
+    <a class="part-link" href="#hariette-history">history.py — CleaningHistory</a>
+    <a class="part-link" href="#hariette-report">report.py — CleaningReport</a>
+  </div>
+
+  <div class="member-block m2">
+    <a class="member-link" href="#nyljohn">Nyljohn R. Abalde</a>
+    <a class="part-link" href="#nyljohn-matching">matching.py — StringMatcher</a>
+    <a class="part-link" href="#nyljohn-duplicates">duplicates.py — NearDuplicateDetector</a>
+  </div>
+
+  <div class="member-block m3">
+    <a class="member-link" href="#vince">Vince Reyland C. Valmoria</a>
+    <a class="part-link" href="#vince-categories">categories.py — CategoryNormalizer</a>
+    <a class="part-link" href="#vince-dates">dates.py — DateAmbiguityScanner</a>
+  </div>
+
+  <div class="member-block m4">
+    <a class="member-link" href="#joven">Joven P. Cabañez</a>
+    <a class="part-link" href="#joven-encoding">encoding.py — MojibakeFixer</a>
+    <a class="part-link" href="#joven-markup">markup.py — MarkupStripper</a>
+  </div>
+</nav>
+
+<main>
+
+<h2 id="overview" class="member-title" style="margin-top:0;">📖 Overview — About the Project</h2>
+<div class="intro-box">
+<p><b>What is PuriPyts?</b> It's a Python library namo for data cleaning — you feed it a messy pandas DataFrame (may duplicate rows, typo sa category, ambiguous dates, broken encoding, naa pay HTML tags), then i-clean niya siya automatically. Gusto namo nga dili lang siya "wrapper" ra sa pandas (dili lang basta <code class="inline">.drop_duplicates()</code> or <code class="inline">.fillna()</code>) — ang algorithms (Levenshtein distance, Jaccard similarity, state machine for HTML, mojibake repair) kay gi-code namo from scratch, para naa koy ikatubag kung pangutan-on ko "how did you know that's a duplicate / how did you fix that?"</p>
+<p><b>Why 6 features ra?</b> Before, naa pay missing-value imputer ug outlier detectors, pero gi-trim ra namo kay even hand-rolled pa na siya, murag "pandas' dropna/fillna lang gi-complicate" — dili siya genuinely different gikan sa naa na. So mao ni ang nabilin — ang features nga lahi gyud ang approach compared sa naandan.</p>
+<p><b>How this reviewer works:</b> Gi-divide namo per member (base sa assignment sa presentation), tapos ang matag part naay code chunk + duha ka section: <b style="color:var(--why)">WHY</b> (why this code exists / unsa iyang gi-solve) ug <b style="color:var(--how)">HOW</b> (paano siya mo-work, step by step).</p>
+</div>
+
+<h3 style="margin-top:34px; color:var(--text); font-size:17px;">Class Diagram (who inherits from who)</h3>
+<div class="diagram">BaseCleaner (ABC)                         &lt;-- Hariette (foundation)
+ ├── NearDuplicateDetector   --uses--&gt; StringMatcher     &lt;-- Nyljohn
+ ├── CategoryNormalizer      --uses--&gt; StringMatcher     &lt;-- Vince (half) / Nyljohn (StringMatcher)
+ ├── DateAmbiguityScanner                                 &lt;-- Vince
+ ├── MojibakeFixer                                         &lt;-- Joven
+ └── MarkupStripper                                        &lt;-- Joven
+
+CleaningHistory   --has-many--&gt; BaseCleaner               &lt;-- Hariette (headline feature)
+                  --has-one---&gt; CleaningReport             &lt;-- Hariette
+                  --has-many--&gt; CleaningStep --wraps--&gt; BaseCleaner</div>
+<p style="font-size:13.5px;color:var(--muted);margin-top:10px;">Defense tip: kung mangutana sila "what's the inheritance here?" — point sa arrow gikan sa matag cleaner padulong sa <code class="inline">BaseCleaner</code>. Kung "what's the composition?" — point sa <code class="inline">CleaningHistory</code> (naa siyay list of cleaners + naay CleaningReport sulod — "has-a", not "is-a").</p>
+
+<!-- ======================================================================= -->
+<!-- HARIETTE                                                                -->
+<!-- ======================================================================= -->
+
+<h2 id="hariette" class="member-title m1">Hariette Edelweiss Marilao <span class="role-tag">Group Leader — Foundation + Headline Feature</span></h2>
+<div class="intro-box">
+<p>Hariette's part kay ang "backbone" sa whole package: ang <code class="inline">BaseCleaner</code> nga gi-inherit sa tanan cleaner, ug ang <code class="inline">CleaningHistory</code> nga mao ang pinaka-unique nga feature (undo/replay/diff). Kung mangutana ang panel og "what's your hardest code to build?", this is it.</p>
+</div>
+
+<h3 id="hariette-base" class="file-title">base.py — BaseCleaner</h3>
+<div class="file-path">src/puripyts/base.py</div>
+
+<div class="chunk">
+<h4>1. Module docstring — why BaseCleaner exists</h4>
+<pre><code>"""
+The parent class every cleaner in this package is built on.
+
+Everything that "cleans" a DataFrame (fixes dates, matches near-duplicates,
+fixes encoding, whatever) extends BaseCleaner. That's what lets a
+CleaningHistory run a list of totally different cleaners without caring
+what each one actually does internally - it just calls .clean(df) on each
+one and trusts the result.
+"""
+
+from abc import ABC, abstractmethod
+import pandas as pd</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Matag cleaner namo (NearDuplicateDetector, MojibakeFixer, etc.) kay lahi-lahi ang logic sa sulod, pero same ra gihapon ang "shape" nila — naa silay <code class="inline">.clean(df)</code>, naa silay <code class="inline">.name</code>, naay <code class="inline">__repr__</code>, etc. Instead nga i-repeat namo ni sa matag class (7 times), gi-butang na lang namo sa usa ka parent class — that's DRY (Don't Repeat Yourself).</p>
+<p class="how"><b>How</b> Gi-import namo ang <code class="inline">ABC</code> ug <code class="inline">abstractmethod</code> gikan sa Python's built-in <code class="inline">abc</code> module — this is what makes <code class="inline">BaseCleaner</code> "abstract" (dili na siya pwede i-instantiate directly, kinahanglan mo-inherit una ug mo-implement sa <code class="inline">clean()</code>).</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>2. class BaseCleaner(ABC) — Class declaration</h4>
+<pre><code>class BaseCleaner(ABC):
+    """Abstract parent for all cleaners.
+
+    Subclasses only have to implement clean(df). Everything else (logging,
+    naming, the repr/eq stuff) is handled here so we don't repeat it in
+    every single cleaner class.
+
+    name is just a label used in reports, e.g. so two DuplicateRemovers
+    with different settings can be told apart in a printed report.
+    """</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> This is basically the "contract" — bisan unsa pa ka cleaner ang ma-add namo sa future, basta mo-extend siya ani ug mo-implement sa <code class="inline">clean()</code>, automatic na siyang ma-recognize sa <code class="inline">CleaningHistory</code>. This is the <b>inheritance</b> requirement — tanan cleaners (<code class="inline">NearDuplicateDetector</code>, <code class="inline">CategoryNormalizer</code>, <code class="inline">DateAmbiguityScanner</code>, <code class="inline">MojibakeFixer</code>, <code class="inline">MarkupStripper</code>) kay <code class="inline">BaseCleaner</code> tanan sila.</p>
+<p class="how"><b>How</b> <code class="inline">class BaseCleaner(ABC):</code> — ang <code class="inline">(ABC)</code> diri means ni-inherit siya sa Python's Abstract Base Class. Para ma-enforce gyud ni, need pa gyud og <code class="inline">@abstractmethod</code> sa sulod (check chunk #7).</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>3. __init__ — Setting up common attributes</h4>
+<pre><code>def __init__(self, name=None):
+    # fall back to the class name if nobody gave us a label
+    self._name = name if name is not None else self.__class__.__name__
+    self._log = []
+    self._rows_affected = 0</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Matag cleaner need gyud og name (for the report, para klaro unsa ang nag-run sa sequence), need og log (history sa gibuhat), ug need og counter kung pila ka rows ang na-touch. Same ra ni sa tanan cleaner, so gi-butang na lang diri sa parent para dili na ma-copy-paste sa matag subclass.</p>
+<p class="how"><b>How</b> Kung walay gipasa nga <code class="inline">name</code>, gamiton na lang ang <code class="inline">self.__class__.__name__</code> — meaning, automatic na ang name base sa class mismo (e.g. <code class="inline">"MojibakeFixer"</code>). Ang <code class="inline">self._log = []</code> ug <code class="inline">self._rows_affected = 0</code> kay default starting state — wala pay nahitabo, blank pa.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>4-6. Properties — Ang encapsulation</h4>
+<pre><code>@property
+def name(self):
+    """The label for this cleaner (shows up in reports)."""
+    return self._name
+
+@name.setter
+def name(self, value):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("name must be a non-empty string")
+    self._name = value.strip()
+
+@property
+def log(self):
+    """List of messages this cleaner has recorded so far. Returns a copy."""
+    return list(self._log)
+
+@property
+def rows_affected(self):
+    """How many rows/values got touched the last time clean() ran."""
+    return self._rows_affected</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> This is the most direct example namo sa <b>encapsulation</b>. Dili namo gusto nga bisan kinsa mo-overwrite direct sa <code class="inline">self._name</code> o <code class="inline">self._log</code> gikan sa gawas nga walay validation — basin maka-set silag blank string, o ma-edit ang log nga dili dapat. So gi-"private" namo ang mga attribute (underscore <code class="inline">_</code> prefix) ug gi-control lang namo ang access through <code class="inline">@property</code>.</p>
+<p class="how"><b>How</b> Ang <code class="inline">@property</code> makes the method behave like an ordinary attribute kung i-access (<code class="inline">cleaner.name</code> instead of <code class="inline">cleaner.name()</code>). Ang <code class="inline">name</code> naa pay <code class="inline">@name.setter</code> — meaning pwede siya i-set (<code class="inline">cleaner.name = "bag-o"</code>), pero naa gihapoy validation (dili pwede blank). Ang <code class="inline">log</code> property kay <b>read-only</b> lang — walay setter — ug i-return niya ang <code class="inline">list(self._log)</code>, a COPY, not the original list. Kung dili ni gi-copy, pwede ma-edit ang internal log gikan sa gawas nga wala moagi sa controlled way (ex: <code class="inline">cleaner.log.append("hack")</code> dili unta ma-affect ang actual <code class="inline">_log</code>).</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>7. clean(df) — Ang abstract method</h4>
+<pre><code>@abstractmethod
+def clean(self, df):
+    """Clean df and return a cleaned copy. Must not touch the original df."""</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> This is the "forced" method — bisan unsang cleaner ang mo-inherit ni <code class="inline">BaseCleaner</code>, KINAHANGLAN niya i-implement ang <code class="inline">clean()</code>, kay kung dili, mag-error siya pag-instantiate (abstract class dili ma-instantiate kung naa pay unimplemented abstract method). This is the point of <b>polymorphism</b>: ang <code class="inline">CleaningHistory</code> mo-call lang og <code class="inline">cleaner.clean(df)</code> nga wala siya mo-check unsa gyud siya nga class — bisan unsa pa, basta BaseCleaner subclass, mo-work gyud siya.</p>
+<p class="how"><b>How</b> Walay body ang method (walay <code class="inline">return</code>, docstring ra), kay ang buot ipasabot niini kay "dapat i-implement sa subclass ni" — ang <code class="inline">@abstractmethod</code> decorator mao ang nag-enforce ani sa Python.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>8. _params() — Settings for repr/eq</h4>
+<pre><code>def _params(self):
+    """Settings that define this cleaner, used for __repr__ and __eq__.
+
+    Override this in a subclass to list whatever settings it has
+    (strategy, threshold, columns, etc). If you don't override it,
+    repr/eq will just treat the cleaner as having no settings at all.
+    """
+    return {}</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Para sa <code class="inline">__repr__</code> ug <code class="inline">__eq__</code> (sunod chunk), need namo mahibaw-an unsa ang "settings" sa matag cleaner (threshold, column, strategy). Instead og individual <code class="inline">__repr__</code>/<code class="inline">__eq__</code> ang matag subclass, ang subclass mag-override na lang sa <code class="inline">_params()</code> (i-return ang dict sa iyang settings), ug ang <code class="inline">__repr__</code>/<code class="inline">__eq__</code> diri sa parent mo-gamit na niini automatically.</p>
+<p class="how"><b>How</b> Default empty dict <code class="inline">{}</code> — kung wala gi-override sa subclass, mag-assume ang system nga wala siyay settings (dili ni issue kay tanan namo cleaners nag-override man gyud ani para klaro ang ilang settings sa report/repr).</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>9-10. _check_df() ug _record() — Shared helpers</h4>
+<pre><code>@staticmethod
+def _check_df(df):
+    """Raise if df isn't actually a DataFrame. Saves repeating this check everywhere."""
+    if not isinstance(df, pd.DataFrame):
+        raise TypeError(f"expected a pandas DataFrame, got {type(df).__name__}")
+
+def _record(self, count, message):
+    """Save what happened during a clean() call so the report can show it later."""
+    self._rows_affected = int(count)
+    self._log.append(message)</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Matag <code class="inline">clean()</code> method sa tanan subclass need mag-validate una kung tinuod bang DataFrame ang gipasa (dili dict, list, or string), ug matag <code class="inline">clean()</code> need mo-record sa result para naa'y i-sync sa report/history. Instead nga i-duplicate ni sa matag subclass, usa ra ka beses gi-sulat diri.</p>
+<p class="how"><b>How</b> Ang <code class="inline">_check_df</code> kay <code class="inline">@staticmethod</code> — wala siya mo-access sa <code class="inline">self</code>, pure function ra siya nga mo-check sa type. Ang <code class="inline">_record()</code> kay i-call sa end sa matag <code class="inline">clean()</code> implementation (ex: <code class="inline">self._record(5, "Removed 5 rows")</code>) — mo-update sa <code class="inline">_rows_affected</code> ug mo-append sa <code class="inline">_log</code>.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>11-14. Dunder methods — __call__, __repr__, __eq__, __hash__</h4>
+<pre><code>def __call__(self, df):
+    """Lets you call a cleaner directly, e.g. cleaner(df) instead of cleaner.clean(df)."""
+    return self.clean(df)
+
+def __repr__(self):
+    """e.g. "CategoryNormalizer(column='status', ...)" - built from _params()."""
+    args = ", ".join(f"{k}={v!r}" for k, v in self._params().items())
+    return f"{self.__class__.__name__}({args})"
+
+def __eq__(self, other):
+    """Two cleaners count as equal if same class + same settings (not same results)."""
+    if not isinstance(other, BaseCleaner):
+        return NotImplemented
+    return type(self) is type(other) and self._params() == other._params()
+
+# we define __eq__ without a matching __hash__ on purpose - these objects
+# are mutable (log changes every time you run clean()), so they shouldn't
+# be used as dict keys / put in sets.
+__hash__ = None</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> This is the <b>dunder methods</b> requirement (minimum 3). <code class="inline">__call__</code> para convenient ra gamiton (<code class="inline">cleaner(df)</code> instead of <code class="inline">cleaner.clean(df)</code>). <code class="inline">__repr__</code> para klaro unsa ipakita pag-print sa object (dili lang <code class="inline">&lt;BaseCleaner object at 0x...&gt;</code> nga walay meaning). <code class="inline">__eq__</code> important gyud for <code class="inline">CleaningHistory.diff()</code> — didto gi-compare ang duha ka steps kung same ba sila (same cleaner, same settings).</p>
+<p class="how"><b>How</b> Ang <code class="inline">__repr__</code> mag-build sa string gamit ang <code class="inline">_params()</code> — mao nga kung na-override na ang <code class="inline">_params()</code> sa subclass, automatic na mo-sunod ang repr. Ang <code class="inline">__eq__</code> mo-check og duha ka butang: (1) same ba gyud ang exact type (<code class="inline">type(self) is type(other)</code>, not just <code class="inline">isinstance</code>, kay strict gyud ang gusto namo), ug (2) same ba ang settings. Ang <code class="inline">__hash__ = None</code> kay deliberate design decision — kay ang cleaner mausab man ang iyang <code class="inline">_log</code> matag run, so dili na siya dapat gamiton as dict key o ibutang sa set (mutable objects dili dapat ma-hash para dili mag-break ang hash-based collections).</p>
+</div>
+</div>
+
+<a class="top-link" href="#overview">↑ Back to Overview</a>
+
+<h3 id="hariette-history" class="file-title">history.py — CleaningHistory (Headline Feature)</h3>
+<div class="file-path">src/puripyts/history.py</div>
+
+<div class="chunk">
+<h4>1. Module docstring — why CleaningHistory exists</h4>
+<pre><code>"""
+CleaningHistory - runs a list of cleaners on a DataFrame, and remembers
+everything well enough to undo it, replay the whole sequence on a new
+DataFrame, or compare two runs. This is the part of this project that
+pandas itself deliberately doesn't do.
+
+How undo actually works: before each cleaner runs, we save a copy of the
+DataFrame as it was right then. Undoing a step just means throwing away
+whatever happened and going back to that saved copy.
+"""</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> This is our "most sellable" feature — walay other library nga naay undo/replay/diff for data cleaning. Gi-research pa namo ni — naa gani GitHub issue sa pandas maintainers nga gi-close ang request for Git-like undo, gi-ingon nila "out of scope" sa core library — so amo na ning gi-build sa top sa among cleaners.</p>
+<p class="how"><b>How</b> Ang approach kay "snapshot"-based: una mo-run ang cleaner, naa nay na-save una nga COPY sa DataFrame before pa siya mo-run. Pag-undo, i-restore lang niya ang saved copy, dili siya mo-mathematically reverse sa operation (like figuring out one by one which rows got deleted). Mas simple siya, mas dali ma-verify nga correct, pero trade-off kay memory — okay ra siya for the data sizes nga gi-target sa project.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>2. class CleaningStep — How one step is stored</h4>
+<pre><code>class CleaningStep:
+    """One completed step: which cleaner ran, and a snapshot of the data
+    from right before it ran (that's what makes undo possible).
+
+    We freeze the cleaner's log message and rows_affected count into this
+    object at creation time instead of reading them live off the cleaner
+    later - if we didn't, re-using the same cleaner object during
+    replay() would quietly overwrite the message on OLD steps too.
+    """</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Matag beses mo-run ang usa ka cleaner, need naa'y record kung unsa gyud ang nahitabo — dili lang ang message, apil pud ang "snapshot" sa data before pa mo-run ang cleaner. Important kaayo ni nga insight: kung mo-rely lang mi sa pag-basa direct sa <code class="inline">cleaner.log</code> pag-undo (instead of freezing it), pwede mag-bug kung same cleaner object ang gi-reuse balik-balik (like sa <code class="inline">replay()</code>) — mausab ang log sa daan nga steps kay usa ra man gihapon ka mutable object ang gi-share.</p>
+<p class="how"><b>How</b> Pag-create sa <code class="inline">CleaningStep</code>, gi-"freeze" o gi-copy dayon ang <code class="inline">cleaner.log</code> ug <code class="inline">cleaner.rows_affected</code> ngadto sa iyang kaugalingong <code class="inline">_message</code>/<code class="inline">_rows_affected</code> attribute — dili na siya mo-refer pa balik sa cleaner object for this info.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>3. CleaningStep.__init__</h4>
+<pre><code>def __init__(self, cleaner, before, rows_before, rows_after):
+    self._cleaner = cleaner
+    self._before = before
+    self._rows_before = int(rows_before)
+    self._rows_after = int(rows_after)
+    self._rows_affected = cleaner.rows_affected
+    log = cleaner.log
+    self._message = log[-1] if log else ""</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Kani na gyud ang "snapshot" mismo — i-store ang gipasa nga <code class="inline">before</code> (DataFrame copy before pa mo-run ang cleaner) para naa gyud ang <code class="inline">undo()</code> unsay i-restore.</p>
+<p class="how"><b>How</b> <code class="inline">log[-1] if log else ""</code> — meaning, kuhaon ang LATEST nga message gikan sa cleaner's log (kay basin naa nay daan nga messages gikan sa previous runs), o blank string kung wala pay naa. <code class="inline">cleaner.rows_affected</code> ug <code class="inline">cleaner.log</code> — this is the "freeze" nga gi-mention sa docstring sa taas.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>4. Properties — read-only views</h4>
+<pre><code>@property
+def cleaner(self):
+    return self._cleaner
+
+@property
+def rows_before(self):
+    return self._rows_before
+
+@property
+def rows_after(self):
+    return self._rows_after
+
+@property
+def rows_affected(self):
+    return self._rows_affected
+
+@property
+def message(self):
+    return self._message</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Same purpose ra gihapon sa <code class="inline">base.py</code> properties — <b>encapsulation</b>. Dili dapat ma-overwrite gikan sa gawas ang usa ka step nga na-record na (kay historical record na siya, dili na dapat mausab).</p>
+<p class="how"><b>How</b> Walay setters ni silang tanan (read-only gyud) — klaro nga statement nga ang usa ka <code class="inline">CleaningStep</code> dili dapat mausab human siya ma-create.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>5-7. undo(), __repr__, __eq__</h4>
+<pre><code>def undo(self):
+    """Data as it was right before this step ran. Returns a fresh copy each time."""
+    return self._before.copy()
+
+def __repr__(self):
+    """e.g. "DuplicateDetector(...) -> Removed 1 duplicate row(s)"."""
+    if self._message:
+        return f"{self._cleaner!r} -> {self._message}"
+    return repr(self._cleaner)
+
+def __eq__(self, other):
+    """Same cleaner type + same settings = "same step" (not literally same output)."""
+    if not isinstance(other, CleaningStep):
+        return NotImplemented
+    return self._cleaner == other._cleaner
+
+__hash__ = None</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Ang <code class="inline">undo()</code> mao ang tinuod nga "mechanism" sa undo feature — simple ra kaayo siya, i-restore lang ang snapshot. Ang <code class="inline">__repr__</code> para sa klaro nga display pag-print (gi-gamit ni sa <code class="inline">demo.py</code>/<code class="inline">examples/03</code>). Ang <code class="inline">__eq__</code> important gyud for <code class="inline">diff()</code> sa <code class="inline">CleaningHistory</code> — dili lang same ang "output", same ba ang cleaner/settings nga gi-gamit.</p>
+<p class="how"><b>How</b> <code class="inline">self._before.copy()</code> — naa gyud <code class="inline">.copy()</code> para matag call sa <code class="inline">undo()</code>, lahi-lahi nga COPY ang ma-return, not the same object (para kung i-edit sa caller ang result, dili ma-affect ang saved snapshot for the next undo call). Ang <code class="inline">__eq__</code> kay nag-delegate lang sa <code class="inline">BaseCleaner.__eq__</code> nga na-define na sa parent (<code class="inline">self._cleaner == other._cleaner</code>).</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>8. class CleaningHistory — Main class + Example</h4>
+<pre><code>class CleaningHistory:
+    """Holds a list of cleaners (composition) and a CleaningReport (also
+    composition), runs them in order through the BaseCleaner interface
+    without caring what specific cleaner any of them actually is (that's
+    the polymorphism part) - and on top of that, remembers every step well
+    enough to undo it, replay it on new data, or diff it against another
+    history.
+
+    Example:
+        history = CleaningHistory()
+        clean_df = history.apply(MarkupStripper(), raw_df)
+        clean_df = history.apply(CategoryNormalizer("status"))
+        len(history)                     # 2
+        history[0]                       # MarkupStripper(...) -> ...
+        clean_df = history.undo_last()   # back to right after MarkupStripper
+        replayed = history.replay(other_df)  # same two steps, different data
+    """</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> This is the clearest <b>composition</b> example sa whole project — ang <code class="inline">CleaningHistory</code> "HAS" a list of cleaners ug "HAS" a CleaningReport, dili siya "IS A" cleaner o "IS A" report. Lahi siya sa inheritance (dili siya nag-<code class="inline">(BaseCleaner)</code>) kay the relationship kay "usage", not "is-a".</p>
+<p class="how"><b>How</b> Check sa example sa docstring: <code class="inline">.apply()</code> usa ka cleaner per call, then naa kay <code class="inline">len()</code>, <code class="inline">[0]</code> (indexing), <code class="inline">undo_last()</code>, ug <code class="inline">replay()</code> — klaro tanan ni sila sa code sa ubos.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>9. CleaningHistory.__init__</h4>
+<pre><code>def __init__(self, cleaners=None):
+    self._cleaners = []
+    self._report = CleaningReport()
+    self._steps = []
+    self._current = None
+    for cleaner in cleaners or []:
+        self.add(cleaner)</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Pwede ka mo-start og blank history (<code class="inline">CleaningHistory()</code>) o pwede ka mo-pasa dayon og list of cleaners (<code class="inline">CleaningHistory([cleaner1, cleaner2])</code>) — flexible siya depende unsay imong gusto nga workflow (step-by-step via <code class="inline">.apply()</code>, or batch via <code class="inline">.run()</code>).</p>
+<p class="how"><b>How</b> <code class="inline">self._report = CleaningReport()</code> — this is the composition mismo, gi-create dayon diri ang CleaningReport object (dili gi-pasa gikan sa gawas). <code class="inline">for cleaner in cleaners or []:</code> — kung <code class="inline">None</code> ang <code class="inline">cleaners</code>, mahimo siyang empty list (<code class="inline">[]</code>) kay <code class="inline">None or []</code> gives <code class="inline">[]</code>, so wala'y ma-loop. Gi-call ang <code class="inline">self.add()</code> (dili direct append) para moagi gihapon sa validation.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>10. Properties (cleaners, steps, current)</h4>
+<pre><code>@property
+def cleaners(self):
+    return list(self._cleaners)
+
+@property
+def steps(self):
+    return list(self._steps)
+
+@property
+def current(self):
+    """The data after every step applied so far. None if nothing's run yet."""
+    return self._current</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Encapsulation pa gihapon — kung mag-access ka sa list of cleaners or steps, dili nimo dapat ma-edit direct ang internal list.</p>
+<p class="how"><b>How</b> <code class="inline">list(self._cleaners)</code> ug <code class="inline">list(self._steps)</code> — nag-return og NEW list (shallow copy), dili ang original reference. Kung i-append nimo ang return value, dili ma-touch ang actual internal list.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>11. add() — Adding a cleaner</h4>
+<pre><code>def add(self, cleaner):
+    """Add a cleaner to the end of the list. Returns self so calls can chain."""
+    if not isinstance(cleaner, BaseCleaner):
+        raise TypeError(f"only BaseCleaner objects can be added, got {type(cleaner).__name__}")
+    self._cleaners.append(cleaner)
+    return self</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Gusto namo i-ensure nga ang gi-add gyud kay BaseCleaner subclass ra (dili pwede random object, string, o function) — this is "type safety" bisan dynamically-typed ang Python. Ang <code class="inline">isinstance()</code> check diri mao ang nag-enable sa <b>polymorphism</b>: bisan unsa pa ka subclass (NearDuplicateDetector, MojibakeFixer, etc.) basta BaseCleaner, dawaton siya.</p>
+<p class="how"><b>How</b> <code class="inline">return self</code> — method chaining pattern, pwede ka mo-<code class="inline">history.add(a).add(b).add(c)</code> kay matag <code class="inline">.add()</code> mo-return sa iyang kaugalingon.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>12. apply() — One step at a time, with undo support</h4>
+<pre><code>def apply(self, cleaner, df=None):
+    """Run one cleaner and save a step we can undo later.
+
+    df is only needed the first time you call apply() - after that it
+    just keeps going from wherever the history currently is.
+    """
+    if df is not None:
+        BaseCleaner._check_df(df)
+        self._current = df
+    if self._current is None:
+        raise ValueError("apply() needs a DataFrame the first time it's called")
+
+    self.add(cleaner)
+    before_snapshot = self._current.copy()
+    rows_before = len(self._current)
+    self._current = cleaner.clean(self._current)
+
+    step = CleaningStep(cleaner, before_snapshot, rows_before, len(self._current))
+    self._steps.append(step)
+    self._report.record(
+        cleaner.name, rows_before, len(self._current),
+        changes=step.rows_affected, details=step.message,
+    )
+    return self._current</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> This is the most "core" nga method — diri gyud mahitabo ang undo-ability. Gi-himo ni nga separate method gikan sa <code class="inline">run()</code> (next) kay kung usa-usa ra ka cleaner imong i-apply, pwede ka mo-check sa data in-between (like checking result sa step 1 before ka mo-decide sa step 2).</p>
+<p class="how"><b>How</b> Step by step: (1) kung naa'y gipasa nga <code class="inline">df</code>, validate ug set as <code class="inline">self._current</code> (first time setup). (2) kung wala pa'y <code class="inline">self._current</code> (walay na-pasa nga df bisan sa una), error dayon. (3) i-add ang cleaner sa list. (4) KUHA'A UNA ang snapshot (<code class="inline">before_snapshot = self._current.copy()</code>) BEFORE pa mo-run ang cleaner — importante gyud ang timing ani, kay kung human pa gi-snapshot, lahi na ug duda ang na-save nga data (post-clean na, not pre-clean). (5) i-run ang cleaner: <code class="inline">self._current = cleaner.clean(self._current)</code>. (6) himoon ang <code class="inline">CleaningStep</code> object para ma-record ang tanan (before snapshot, cleaner, rows before/after). (7) i-record pud sa <code class="inline">CleaningReport</code> para naa siyay printable summary. (8) i-return ang bag-ong current state sa data.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>13. run() — Batch mode (wipe + fresh run)</h4>
+<pre><code>def run(self, df):
+    """Run every cleaner currently in the list, in order, on a fresh DataFrame.
+
+    Equivalent to calling apply() once per cleaner already added - the
+    difference is this starts a brand new run, wiping any steps/undo
+    history from before.
+    """
+    BaseCleaner._check_df(df)
+    self._steps = []
+    self._report.clear()
+    self._current = df
+    cleaners, self._cleaners = self._cleaners, []
+    for cleaner in cleaners:
+        self.apply(cleaner)
+    return self._current</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Kung kabalo na gyud ka sa tanan steps before pa magstart (dili na ka mag-check sa in-between), mas practical ra nga <code class="inline">.run(df)</code> isip usa ra ka call instead of mag-<code class="inline">.apply()</code> balik-balik. Common pattern ni sa README/demo.py: <code class="inline">CleaningHistory([cleaner1, cleaner2]).run(df)</code>.</p>
+<p class="how"><b>How</b> <code class="inline">cleaners, self._cleaners = self._cleaners, []</code> — this is the interesting line: kuhaon ang list of cleaners ngadto sa local variable <code class="inline">cleaners</code>, then i-reset ang <code class="inline">self._cleaners</code> ngadto sa blank. Why man? Kay ang <code class="inline">self.apply()</code> sa loop sa ubos mo-<code class="inline">add()</code> balik sa matag cleaner — kung wala ni-reset una, mag-double sila sa list! So this is the trick para dili mag-duplicate ang "re-add via apply()".</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>14-15. undo_last() ug undo_to() — Ang undo mismo</h4>
+<pre><code>def undo_last(self):
+    """Undo the most recent step."""
+    if not self._steps:
+        raise IndexError("no steps to undo")
+    self._cleaners.pop()
+    step = self._steps.pop()
+    self._current = step.undo()
+    self._rebuild_report()
+    return self._current
+
+def undo_to(self, step_index):
+    """Keep undoing until only step_index steps are left (0 = undo everything)."""
+    if step_index &lt; 0 or step_index &gt; len(self._steps):
+        raise ValueError(f"step_index must be between 0 and {len(self._steps)}, got {step_index}")
+    while len(self._steps) &gt; step_index:
+        self.undo_last()
+    return self._current</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> This is the "undo" feature namo nga gi-promote — <code class="inline">undo_last()</code> para sa simple "undo one step" (same sa Ctrl+Z), ug <code class="inline">undo_to()</code> kung gusto nimo mobalik og pila ka steps dayon (like "jump to this point in history").</p>
+<p class="how"><b>How</b> <code class="inline">self._cleaners.pop()</code> — tangtangon ang LATEST nga cleaner gikan sa list (LIFO — Last In, First Out, same sa stack). <code class="inline">step.undo()</code> — this is i-apply balik sa <code class="inline">self._current</code>, kuhaon ang snapshot sa <code class="inline">CleaningStep</code>. <code class="inline">self._rebuild_report()</code> — kay naa'y changes sa steps, need i-rebuild ang report para klaro (check chunk 19). Ang <code class="inline">undo_to()</code> mag-loop na lang og <code class="inline">undo_last()</code> until makab-ot ang gusto nga number of steps — simple loop ra, instead of mag-sulat og bag-ong logic.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>16. replay() — Same sequence, different data</h4>
+<pre><code>def replay(self, df):
+    """Re-run the same sequence of cleaners on a different DataFrame.
+
+    Handy for e.g. cleaning next month's export the same way you
+    cleaned this month's, without rebuilding the sequence by hand.
+    Returns a brand new CleaningHistory - this one is left alone.
+    """
+    replayed = CleaningHistory()
+    for index, step in enumerate(self._steps):
+        replayed.apply(step.cleaner, df=df if index == 0 else None)
+    return replayed</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Common use-case gyud ni sa real data cleaning: nag-clean na ka og usa ka file, then moabot ang next month's export nga same ra pud og problema — instead og balik-balik mo-setup manually sa same cleaners, i-<code class="inline">replay()</code> na lang nimo sa bag-ong DataFrame.</p>
+<p class="how"><b>How</b> Himoan og BAG-O nga <code class="inline">CleaningHistory</code> (dili ang original ang mausab), then i-loop ang mga steps sa original history, apply usa-usa — ang first step ra (<code class="inline">index == 0</code>) ang gi-pasahan og <code class="inline">df</code> (fresh data), kay sunod na lang mo-continue gikan didto (check sa <code class="inline">apply()</code> nga <code class="inline">df=None</code> default = "continue lang gikan sa current state").</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>17-19. report(), diff(), _rebuild_report()</h4>
+<pre><code>def report(self):
+    """The run's report, formatted as a printable string."""
+    return str(self._report)
+
+def diff(self, other):
+    """Compare this history to another one, step by step.
+
+    Returns a list of (position, this_step, other_step) for every
+    spot where they don't match.
+    """
+    if not isinstance(other, CleaningHistory):
+        raise TypeError(f"expected a CleaningHistory, got {type(other).__name__}")
+    mismatches = []
+    for i in range(max(len(self._steps), len(other._steps))):
+        mine = self._steps[i] if i &lt; len(self._steps) else None
+        theirs = other._steps[i] if i &lt; len(other._steps) else None
+        if mine != theirs:
+            mismatches.append((i, mine, theirs))
+    return mismatches
+
+def _rebuild_report(self):
+    """After an undo we can't just pop the last report entry and call it a day in a
+    clean way, so we just rebuild the whole report from whatever steps are left."""
+    self._report.clear()
+    for step in self._steps:
+        self._report.record(
+            step.cleaner.name, step.rows_before, step.rows_after,
+            changes=step.rows_affected, details=step.message,
+        )</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Ang <code class="inline">report()</code> mao ang i-print para makita unsay nahitabo (human-readable). Ang <code class="inline">diff()</code> kay useful para ma-compare duha ka cleaning runs — like kung gusto nimo ma-verify nga same gyud ang gi-apply nimo sa duha ka dataset (QA/debugging purpose). Ang <code class="inline">_rebuild_report()</code> kay internal helper ra, dili exposed sa gawas (naa siyay underscore prefix).</p>
+<p class="how"><b>How</b> Sa <code class="inline">diff()</code>: gi-loop ang mas taas nga length sa duha ka history (<code class="inline">max(len(self._steps), len(other._steps))</code>) para ma-cover bisan kung lahi-lahi ang number sa steps sa duha — kung walay step sa usa niini, i-set <code class="inline">None</code> (<code class="inline">mine = ... if i &lt; len(self._steps) else None</code>). Then i-compare per position gamit ang <code class="inline">!=</code>, nga mo-trigger sa <code class="inline">CleaningStep.__eq__</code> nga na-define na sa taas. Sa <code class="inline">_rebuild_report()</code>: i-clear una tanan, then i-loop balik ang <code class="inline">self._steps</code> nga nabilin (after undo) para i-record pag-usab — dili ni efficient (O(n) matag undo), pero simple ug sayon ma-verify nga correct, so mao gi-pick.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>20. __add__ — history + cleaner / history + history</h4>
+<pre><code>def __add__(self, other):
+    """history + cleaner or history + history -> a new, longer CleaningHistory
+    (original unchanged, and nothing has actually run yet on the new one)."""
+    if isinstance(other, CleaningHistory):
+        return CleaningHistory(self._cleaners + other._cleaners)
+    if isinstance(other, BaseCleaner):
+        return CleaningHistory(self._cleaners + [other])
+    return NotImplemented</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Part ni sa minimum 3 dunder methods, pero dili lang basta "for the requirement" — ni-enable gyud ni og convenient syntax: <code class="inline">new_history = history + ExtraCleaner()</code> para mo-build og lahi nga sequence base sa naa na, nga wala ma-touch ang original.</p>
+<p class="how"><b>How</b> Naa'y duha ka branch: kung ang <code class="inline">other</code> kay <code class="inline">CleaningHistory</code> pud, i-combine ang duha ka list of cleaners. Kung <code class="inline">other</code> kay single cleaner (<code class="inline">BaseCleaner</code>), i-append lang as bag-ong list. Kung wala masakop sa duha (lahi nga type), <code class="inline">return NotImplemented</code> — standard Python convention para mo-try ang interpreter og other way (like <code class="inline">other.__radd__</code>) instead of basta mo-crash.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>21-24. __eq__, __len__, __iter__, __getitem__, __repr__</h4>
+<pre><code>def __eq__(self, other):
+    """Two histories are equal if they ran the exact same steps, in the same order."""
+    if not isinstance(other, CleaningHistory):
+        return NotImplemented
+    return self._steps == other._steps
+
+def __len__(self):
+    """Number of steps applied so far."""
+    return len(self._steps)
+
+def __iter__(self):
+    """Loop over the applied steps, in order."""
+    return iter(self._steps)
+
+def __getitem__(self, index):
+    """Get a step by position, e.g. history[0] or history[-1]."""
+    return self._steps[index]
+
+def __repr__(self):
+    """Lists out every step applied so far."""
+    inner = ", ".join(repr(s) for s in self._steps)
+    return f"CleaningHistory([{inner}])"
+
+__hash__ = None</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> This is what makes <code class="inline">CleaningHistory</code> "feel" like a built-in Python container (list-like). Gusto namo nga pwede ka mag-<code class="inline">len(history)</code>, <code class="inline">for step in history:</code>, ug <code class="inline">history[0]</code> nga same ra siya sa ordinary list — mas intuitive for the user sa library.</p>
+<p class="how"><b>How</b> Ang <code class="inline">__len__</code> ug <code class="inline">__getitem__</code> mag-delegate lang sa internal <code class="inline">self._steps</code> list (<code class="inline">len(self._steps)</code>, <code class="inline">self._steps[index]</code>). Ang <code class="inline">__iter__</code> mo-return og <code class="inline">iter(self._steps)</code> — Python's built-in iterator object for the list, so pwede na dayon ang <code class="inline">for</code> loop. Ang <code class="inline">__eq__</code> mag-compare sa list of steps (<code class="inline">self._steps == other._steps</code>) — kay naa nay <code class="inline">CleaningStep.__eq__</code> na-define, mo-cascade ra ni automatically per-element.</p>
+</div>
+</div>
+
+<a class="top-link" href="#overview">↑ Back to Overview</a>
+
+<h3 id="hariette-report" class="file-title">report.py — CleaningReport</h3>
+<div class="file-path">src/puripyts/report.py</div>
+
+<div class="chunk">
+<h4>1-2. Module + class docstring, __init__</h4>
+<pre><code>class CleaningReport:
+    """Holds one entry per cleaning step. Filled in automatically by
+    CleaningHistory as it runs - you don't normally build or call
+    .record() on this yourself.
+    """
+
+    def __init__(self):
+        self._entries = []</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Simple ra kaayo ni nga class — purpose kay mag-log sa matag step (step number, cleaner name, rows before/after, changes, details) para naa'y "audit trail" sa tanan gibuhat. Part ni sa <b>composition</b> — gi-gamit siya sa sulod sa <code class="inline">CleaningHistory</code> (has-a).</p>
+<p class="how"><b>How</b> <code class="inline">self._entries = []</code> — list ra ni sa dict, walay lahi pa nga complex structure. Murag "log book" lang.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>3-5. entries property, record(), clear()</h4>
+<pre><code>@property
+def entries(self):
+    """Copy of the recorded steps (list of dicts)."""
+    return [dict(e) for e in self._entries]
+
+def record(self, name, before, after, changes=0, details=""):
+    """Add one step's results to the report."""
+    self._entries.append({
+        "step": len(self._entries) + 1,
+        "cleaner": name,
+        "rows_before": int(before),
+        "rows_after": int(after),
+        "changes": int(changes),
+        "details": details,
+    })
+
+def clear(self):
+    """Wipe every recorded step - called at the start of a new run."""
+    self._entries.clear()</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Ang <code class="inline">record()</code> mao ang gi-call sa <code class="inline">CleaningHistory.apply()</code> matag human mo-run ang usa ka cleaner. Ang <code class="inline">clear()</code> gi-gamit sa <code class="inline">run()</code> ug <code class="inline">_rebuild_report()</code> para mag-start og clean.</p>
+<p class="how"><b>How</b> <code class="inline">"step": len(self._entries) + 1</code> — automatic mag-number sa step base sa pila na kadaghan na-record (auto-increment, dili manual nga counter). Ang <code class="inline">entries</code> property mo-return og <code class="inline">[dict(e) for e in self._entries]</code> — "deep enough" copy ni: NEW LIST + NEW DICT per entry, para dili ma-mutate ang internal state gikan sa gawas.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>6-9. summary(), __len__, __str__, __repr__</h4>
+<pre><code>def summary(self):
+    """Same info as above, but as a DataFrame so it's easier to inspect/export."""
+    columns = ["step", "cleaner", "rows_before", "rows_after", "changes", "details"]
+    return pd.DataFrame(self._entries, columns=columns)
+
+def __len__(self):
+    """Number of steps recorded."""
+    return len(self._entries)
+
+def __str__(self):
+    """A readable, printable version of the report."""
+    if not self._entries:
+        return "Cleaning Report: no steps recorded yet."
+    line = "-" * 60
+    rows = ["Cleaning Report", line]
+    for e in self._entries:
+        rows.append(f"{e['step']}. {e['cleaner']:&lt;22}{e['details']}")
+    rows.append(line)
+    rows.append(f"Rows: {self._entries[0]['rows_before']} -> {self._entries[-1]['rows_after']}")
+    return "\n".join(rows)
+
+def __repr__(self):
+    """Short form, e.g. CleaningReport(steps=3)."""
+    return f"CleaningReport(steps={len(self._entries)})"</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Ang <code class="inline">summary()</code> kay para naa'y DataFrame version (sakto para i-export/analyze gamit ang pandas mismo). Ang <code class="inline">__str__</code> kay for pretty-print — gi-gamit ni sa <code class="inline">CleaningHistory.report()</code> (nag-<code class="inline">str(self._report)</code>) para naa'y readable nga output sa console.</p>
+<p class="how"><b>How</b> Sa <code class="inline">__str__</code>: himoon una ang list of lines (<code class="inline">rows</code>), i-loop ang matag entry, format gamit <code class="inline">f"{e['step']}. {e['cleaner']:&lt;22}{e['details']}"</code> — ang <code class="inline">&lt;22</code> kay padding/alignment (left-align, 22 characters width) para bisan daghan ang cleaner names, same gihapon ang alignment sa column. At the end, gi-join gamit <code class="inline">"\n".join(rows)</code> para single string nga naa'y multiple lines.</p>
+</div>
+</div>
+
+<a class="top-link" href="#overview">↑ Back to Overview</a>
+
+<!-- ======================================================================= -->
+<!-- NYLJOHN                                                                 -->
+<!-- ======================================================================= -->
+
+<h2 id="nyljohn" class="member-title m2">Nyljohn R. Abalde</h2>
+<div class="intro-box">
+<p>Nyljohn's part kay ang "fuzzy matching engine" — <code class="inline">StringMatcher</code>, ang algorithm nga nag-compare duha ka string ug mo-score kung unsa sila ka-similar (0-1 scale). This is the foundation nga gi-gamit sa duha pa ka cleaner (<code class="inline">NearDuplicateDetector</code> diri, ug <code class="inline">CategoryNormalizer</code> ni Vince). Ang <code class="inline">NearDuplicateDetector</code> mismo gi-pasakop pud diri kay siya ang "first consumer" sa StringMatcher.</p>
+</div>
+
+<h3 id="nyljohn-matching" class="file-title m2-file">matching.py — StringMatcher</h3>
+<div class="file-path">src/puripyts/matching.py</div>
+
+<div class="chunk">
+<h4>1. Module docstring — why StringMatcher exists</h4>
+<pre><code>"""
+StringMatcher - our own fuzzy string comparison tool.
+
+We needed "are these two strings basically the same" for two different
+features (near-duplicate rows, and messy category values like "n/a" vs
+"N/A" vs "not applicable"), so instead of writing that logic twice we
+pulled it out into one reusable class.
+
+The two techniques used here:
+  - Levenshtein edit distance: minimum number of single-character edits
+    (insert, delete, substitute) needed to turn one string into another.
+  - Jaccard similarity on character n-grams: chop both strings into
+    overlapping chunks of n characters and measure how much those two
+    sets of chunks overlap.
+"""</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Duha ka feature namo (duplicate detection ug category normalization) need sa same gyud nga "basic question": "same ba ni nga duha ka string?" Instead og i-code ang logic twice, gi-pull out namo as separate reusable class — this is the <b>DRY principle</b> ug why nag-<b>composition</b> ang <code class="inline">NearDuplicateDetector</code> ug <code class="inline">CategoryNormalizer</code> sa <code class="inline">StringMatcher</code> (has-a, not is-a).</p>
+<p class="how"><b>How</b> Duha ka technique ang gi-combine: Levenshtein (maayo sa pag-catch og typo — e.g. "Jon" vs "John") ug Jaccard n-gram (maayo sa pag-catch og nag-lahi ang pagka-sulat pero same ang content — e.g. reordered words). Walay external library gi-gamit ani — hand-rolled gyud ang duha ka algorithm.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>2-3. class + __init__ + properties</h4>
+<pre><code>class StringMatcher:
+    """Compares two strings and says how similar they are, from 0 to 1."""
+
+    def __init__(self, case_sensitive=False, ngram_size=2):
+        if ngram_size &lt; 1:
+            raise ValueError("ngram_size must be at least 1")
+        self._case_sensitive = case_sensitive
+        self._ngram_size = ngram_size
+
+    @property
+    def case_sensitive(self):
+        return self._case_sensitive
+
+    @property
+    def ngram_size(self):
+        return self._ngram_size</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Pwede i-configure kung "Ana" ug "ana" same ba (case-insensitive by default, kay mao man ang naandan sa real-world messy data), ug pwede i-adjust ang size sa n-gram chunks depende sa length sa string nga i-compare.</p>
+<p class="how"><b>How</b> Naa'y validation sa constructor (<code class="inline">ngram_size &lt; 1</code> dili pwede — mag-raise og <code class="inline">ValueError</code> dayon). Default values: <code class="inline">case_sensitive=False</code>, <code class="inline">ngram_size=2</code> (character bigrams, e.g. "ab", "bc", "cd" sa "abcd").</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>4. _normalize() — Preparing the string</h4>
+<pre><code>def _normalize(self, s):
+    s = str(s).strip()
+    if not self._case_sensitive:
+        s = s.lower()
+    return s</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Para klaro nga ang pag-compare dili ma-affect sa dili importante nga difference (extra spaces, UPPERCASE vs lowercase) — gi-gamit ni sa TANAN comparison method sa ubos.</p>
+<p class="how"><b>How</b> <code class="inline">str(s)</code> — kung dili string ang gipasa (like a number), i-force convert una. <code class="inline">.strip()</code> — tangtangon ang extra whitespace sa start/end. <code class="inline">.lower()</code> — kung dili <code class="inline">case_sensitive</code>, himoon tanan lowercase.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>5-6. levenshtein() ug levenshtein_ratio() — Edit distance algorithm</h4>
+<pre><code>def levenshtein(self, a, b):
+    """Minimum number of edits to turn string a into string b.
+
+    Standard dynamic-programming table, but we only ever need the
+    previous row to compute the next one, so we keep two 1-D lists
+    instead of a full 2-D table.
+    """
+    a, b = self._normalize(a), self._normalize(b)
+    if a == b:
+        return 0
+    if len(a) == 0:
+        return len(b)
+    if len(b) == 0:
+        return len(a)
+
+    previous_row = list(range(len(b) + 1))
+    for i, char_a in enumerate(a, start=1):
+        current_row = [i] + [0] * len(b)
+        for j, char_b in enumerate(b, start=1):
+            if char_a == char_b:
+                current_row[j] = previous_row[j - 1]
+            else:
+                delete = previous_row[j] + 1
+                insert = current_row[j - 1] + 1
+                substitute = previous_row[j - 1] + 1
+                current_row[j] = min(delete, insert, substitute)
+        previous_row = current_row
+    return previous_row[-1]
+
+def levenshtein_ratio(self, a, b):
+    """Levenshtein distance turned into a 0-1 similarity score."""
+    a_n, b_n = self._normalize(a), self._normalize(b)
+    longest = max(len(a_n), len(b_n))
+    if longest == 0:
+        return 1.0
+    return 1.0 - (self.levenshtein(a_n, b_n) / longest)</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> This is the "classic" algorithm for fuzzy string matching — Levenshtein edit distance. Important kaayo ni for catching typos (ex: "Jon" vs "John" — usa ra ka letter ang kulang, "edit distance" = 1). Common panel question ni: "why DP (dynamic programming) instead of brute force?" — kay ang brute force mag-check sa tanan possible combination sa edits, exponential ang kalisod; ang DP kay O(n*m) ra (linear sa length sa duha ka string).</p>
+<p class="how"><b>How</b> Standard DP table ni, pero gi-optimize memory-wise: instead of 2D table (n x m size), <code class="inline">previous_row</code> ug <code class="inline">current_row</code> ra, kay ang pag-compute sa next row need ra man gyud sa minus-one nga row (dili na need ang tanan daan nga rows). Sa matag character sa string <code class="inline">a</code> (outer loop) ug <code class="inline">b</code> (inner loop): kung SAME ang character, kuhaon ra ang value diagonal (walay bag-ong edit gi-need). Kung LAHI, kuhaon ang PINAKA-GAMAY sa tulo ka option — <code class="inline">delete</code>, <code class="inline">insert</code>, <code class="inline">substitute</code> (plus 1 each, representing usa ka edit). Ang <code class="inline">levenshtein_ratio()</code> kay nag-convert sa raw distance ngadto sa 0-1 scale — gi-divide sa length sa MAS TAAS nga string (the max possible distance), then <code class="inline">1.0 - ratio</code> para 1.0 = same gyud, 0.0 = lahi kaayo.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>7-8. _ngrams() ug jaccard() — Jaccard similarity</h4>
+<pre><code>def _ngrams(self, s):
+    if len(s) &lt; self._ngram_size:
+        return {s} if s else set()
+    return {s[i:i + self._ngram_size] for i in range(len(s) - self._ngram_size + 1)}
+
+def jaccard(self, a, b):
+    """Jaccard similarity between the n-gram sets of a and b."""
+    set_a = self._ngrams(self._normalize(a))
+    set_b = self._ngrams(self._normalize(b))
+    if not set_a and not set_b:
+        return 1.0
+    if not set_a or not set_b:
+        return 0.0
+    return len(set_a & set_b) / len(set_a | set_b)</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Kung ang Levenshtein maayo sa pag-catch og TYPO (character-level edits), ang Jaccard maayo sa pag-catch og NAG-LAHI ANG PAGKA-SULAT PERO SAME ANG CONTENT (ex: "John Smith" vs "Smith John" — set of n-grams kay overlap kaayo bisan naa'y gi-usab nga order). So gi-combine namo para mas comprehensive ang coverage.</p>
+<p class="how"><b>How</b> Ang <code class="inline">_ngrams()</code> mo-chop sa string ngadto sa overlapping chunks nga <code class="inline">ngram_size</code> ang length (default 2 = bigrams) — e.g. "status" → {"st", "ta", "at", "tu", "us"}. Gamiton ang SET (dili list) kay automatic mo-handle sa duplicates. Ang <code class="inline">jaccard()</code> mo-compute og <code class="inline">|intersection| / |union|</code> — Python set operations: <code class="inline">&amp;</code> = intersection, <code class="inline">|</code> = union. Kung same tanan n-grams, score = 1.0; kung walay sama, 0.0.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>9-10. similarity() ug is_match() — Combined score</h4>
+<pre><code>def similarity(self, a, b):
+    """Overall similarity score, blending both measures 50/50."""
+    return (self.levenshtein_ratio(a, b) + self.jaccard(a, b)) / 2
+
+def is_match(self, a, b, threshold=0.85):
+    """True if a and b are similar enough to count as "the same value"."""
+    return self.similarity(a, b) &gt;= threshold</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Instead og mo-pick ra sa usa (Levenshtein lang o Jaccard lang), gi-average namo ang duha (50/50 blend) — mas robust ang coverage kay dili lang usa ka klase sa "pagkalahi" ang na-detect.</p>
+<p class="how"><b>How</b> Simple average ra: <code class="inline">(a + b) / 2</code>. Ang <code class="inline">is_match()</code> kay convenience wrapper — kung ang <code class="inline">similarity()</code> mo-above or equal sa <code class="inline">threshold</code> (default 0.85), true, match na.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>11. cluster() — Grouping multiple values</h4>
+<pre><code>def cluster(self, values, threshold=0.85):
+    """Group similar strings together.
+
+    Goes through the values in order. For each one, checks it against
+    the representative of every cluster found so far; if it's similar
+    enough to one, it joins that cluster, otherwise it starts a new one.
+
+    Returns:
+        A dict mapping every original value to the first value seen
+        in its cluster (that first value acts as the "canonical" one).
+    """
+    clusters = []  # list of lists, first item in each is the representative
+    mapping = {}
+    for value in values:
+        placed = False
+        for group in clusters:
+            if self.is_match(value, group[0], threshold):
+                group.append(value)
+                mapping[value] = group[0]
+                placed = True
+                break
+        if not placed:
+            clusters.append([value])
+            mapping[value] = value
+    return mapping</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Gi-gamit ni ni Vince sa <code class="inline">CategoryNormalizer</code> para automatic mag-group sa messy category values (ex: "active", "Active", "ACTIVE" → usa ka group). Simple greedy algorithm ra ni instead of full pairwise comparison (compare matag pair sa tanan values), kay mas sayon ug saktoay ra for small/medium nga category columns.</p>
+<p class="how"><b>How</b> I-loop ang matag value ONE BY ONE (sa order sa pag-abot). Matag value, i-check batok sa "representative" (ang FIRST value) sa matag cluster nga na-build na. Kung naa'y match, join sa cluster (<code class="inline">mapping[value] = group[0]</code>). Kung walay match sa bisan unsa nga existing cluster, himoan og bag-ong cluster (<code class="inline">clusters.append([value])</code>) nga ang iyang kaugalingon mao ang representative. Ang result kay dict nga mapping sa matag ORIGINAL value ngadto sa "canonical" value (ang representative sa iyang cluster).</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>12-13. __repr__ ug __eq__</h4>
+<pre><code>def __repr__(self):
+    """e.g. StringMatcher(case_sensitive=False, ngram_size=2)."""
+    return (f"StringMatcher(case_sensitive={self._case_sensitive}, "
+            f"ngram_size={self._ngram_size})")
+
+def __eq__(self, other):
+    """Two matchers are equal if they were built with the same settings."""
+    if not isinstance(other, StringMatcher):
+        return NotImplemented
+    return (self._case_sensitive == other._case_sensitive
+            and self._ngram_size == other._ngram_size)
+
+__hash__ = None</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Extra dunder methods ni for debugging convenience (<code class="inline">print(matcher)</code> klaro dayon unsay settings) ug para ma-measure kung duha ka matcher same ba og configuration.</p>
+<p class="how"><b>How</b> Straightforward ra — i-compare ang duha ka attribute (<code class="inline">case_sensitive</code>, <code class="inline">ngram_size</code>). Walay <code class="inline">_params()</code> gi-gamit ni (dili siya BaseCleaner subclass) so nag-sulat siya og separate <code class="inline">__eq__</code>/<code class="inline">__repr__</code>.</p>
+</div>
+</div>
+
+<a class="top-link" href="#overview">↑ Back to Overview</a>
+
+<h3 id="nyljohn-duplicates" class="file-title m2-file">duplicates.py — NearDuplicateDetector</h3>
+<div class="file-path">src/puripyts/duplicates.py</div>
+
+<div class="chunk">
+<h4>1. Module docstring</h4>
+<pre><code>"""
+NearDuplicateDetector - catches duplicate rows that aren't byte-for-byte
+identical.
+
+pandas' drop_duplicates() only catches EXACT matches. That misses stuff
+like "John Smith" vs "john smith " vs "Jon Smith" (typo) showing up as
+three different people in your data when it's really one. This cleaner
+uses our StringMatcher to catch those too, with an adjustable threshold.
+"""</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> This is the "first consumer" sa <code class="inline">StringMatcher</code> — ang limitation sa pandas built-in nga <code class="inline">.drop_duplicates()</code> kay EXACT match ra gyud, walay allowance for typo or case difference. This class solves that.</p>
+<p class="how"><b>How</b> I-combine ang matag column (o specific subset) ngadto sa usa ka "signature" string per row, then i-compare ang mga signature gamit ang <code class="inline">StringMatcher</code> instead of exact string equality.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>2. class + __init__ — Settings</h4>
+<pre><code>class NearDuplicateDetector(BaseCleaner):
+    def __init__(self, subset=None, threshold=1.0, keep="first", matcher=None, name=None):
+        super().__init__(name)
+        if not 0 &lt; threshold &lt;= 1:
+            raise ValueError("threshold must be between 0 (exclusive) and 1")
+        if keep not in ("first", "last"):
+            raise ValueError(f"keep must be 'first' or 'last', got {keep!r}")
+        self._subset = list(subset) if subset is not None else None
+        self._threshold = float(threshold)
+        self._keep = keep
+        self._matcher = matcher if matcher is not None else StringMatcher()</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> <code class="inline">class NearDuplicateDetector(BaseCleaner):</code> — klaro diri ang <b>inheritance</b>. Need gyud ang validation sa threshold (dapat 0-1 range ra) ug keep (first/last ra) para dili makadawat og sayop nga input.</p>
+<p class="how"><b>How</b> <code class="inline">super().__init__(name)</code> — this is calling the parent constructor (BaseCleaner's <code class="inline">__init__</code>) para ma-setup ang common attributes (<code class="inline">_name</code>, <code class="inline">_log</code>, <code class="inline">_rows_affected</code>) before mag-set sa iyang kaugalingong settings. <code class="inline">self._matcher = matcher if matcher is not None else StringMatcher()</code> — pwede ka mo-pasa og custom StringMatcher (lahi nga config), o kung wala, mag-create siya og default instance — this is the "composition" sa buhat.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>3-5. Properties + _params() + _columns()</h4>
+<pre><code>@property
+def subset(self):
+    return None if self._subset is None else list(self._subset)
+
+@property
+def threshold(self):
+    return self._threshold
+
+@property
+def keep(self):
+    return self._keep
+
+@property
+def matcher(self):
+    return self._matcher
+
+def _params(self):
+    return {"subset": self._subset, "threshold": self._threshold, "keep": self._keep}
+
+def _columns(self, df):
+    return self._subset if self._subset is not None else list(df.columns)</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Same ra gihapon pattern sa encapsulation — properties for read-only access. Ang <code class="inline">_params()</code> mao ang nag-override sa <code class="inline">BaseCleaner._params()</code> (polymorphism — lahi-lahi nga implementation per subclass) para klaro ang settings sa <code class="inline">__repr__</code>/<code class="inline">__eq__</code>.</p>
+<p class="how"><b>How</b> Ang <code class="inline">_columns(df)</code> helper kay mag-decide unsa nga columns ang gamiton for comparison — kung naa'y gi-specify nga <code class="inline">subset</code>, gamiton na lang na; kung wala, gamiton ANG TANAN columns sa DataFrame.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>6-7. _signature() ug find_duplicates()</h4>
+<pre><code>def _signature(self, row, columns):
+    """Turn a row into one string we can run through the matcher."""
+    return " ".join(str(row[c]) for c in columns)
+
+def find_duplicates(self, df):
+    """Return the groups of rows that were flagged as duplicates of each other."""
+    self._check_df(df)
+    columns = self._columns(df)
+    signatures = {idx: self._signature(row, columns) for idx, row in df.iterrows()}
+
+    groups = []  # list of {"rep_idx": idx, "rep_sig": sig, "members": [idx, ...]}
+    for idx, sig in signatures.items():
+        if self._threshold &gt;= 1.0:
+            match = next((g for g in groups if g["rep_sig"] == sig), None)
+        else:
+            match = next(
+                (g for g in groups if self._matcher.is_match(sig, g["rep_sig"], self._threshold)),
+                None,
+            )
+        if match is not None:
+            match["members"].append(idx)
+        else:
+            groups.append({"rep_idx": idx, "rep_sig": sig, "members": [idx]})
+
+    return [g["members"] for g in groups if len(g["members"]) &gt; 1]</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Para ma-compare ang usa ka ROW (naa'y multiple columns) gamit ang <code class="inline">StringMatcher</code> (string-to-string ra ang gi-andam niya), need una i-"flatten" ang row ngadto sa single string — this is the "signature". Ang <code class="inline">find_duplicates()</code> kay separate method gikan sa <code class="inline">clean()</code> para pwede nimo tan-awon lang unsay i-flag, nga wala pa gyud mo-delete (useful for inspection/debugging).</p>
+<p class="how"><b>How</b> <code class="inline">_signature()</code>: gi-join ang values sa tanan target columns gamit og space (<code class="inline">" ".join(...)</code>) — e.g. row nga {"name": "Ana", "status": "active"} mahimong "Ana active". Sa <code class="inline">find_duplicates()</code>: (1) himoon una ang signature matag row (dict mapping index → signature). (2) Loop sa matag signature: naa'y FAST PATH kung ang threshold exactly 1.0 (exact match ra) — gamiton ra ang <code class="inline">==</code> instead of mo-call pa sa matcher (mas paspas, way point mag-compute fuzzy score kung exact match ra man gihapon ang gusto). Kung dili exact ang threshold, gamiton ang <code class="inline">self._matcher.is_match()</code>. (3) Kung naa'y na-match nga existing group, i-join; kung wala, himoan og bag-ong group. (4) At the end, i-return ra ang mga group nga naa'y 2+ ka members (usa ra ka member dili "duplicate").</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>8. clean() — The actual removal</h4>
+<pre><code>def clean(self, df):
+    """Drop every duplicate in a group except the one `keep` says to keep."""
+    self._check_df(df)
+    groups = self.find_duplicates(df)
+
+    to_drop = set()
+    for members in groups:
+        victims = members[1:] if self._keep == "first" else members[:-1]
+        to_drop.update(victims)
+
+    result = df.drop(index=list(to_drop))
+    self._record(len(to_drop), f"Removed {len(to_drop)} near-duplicate row(s)")
+    return result</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> This is the <code class="inline">clean()</code> implementation nga gi-force sa abstract method sa <code class="inline">BaseCleaner</code> (polymorphism pud — lahi ang <code class="inline">clean()</code> ni gikan sa other cleaner, pero same ang "shape"/signature sa method).</p>
+<p class="how"><b>How</b> I-reuse ra ang <code class="inline">find_duplicates()</code> for the grouping. Matag group (duplicates), decide kinsa ang "victims" (iwala) depende sa <code class="inline">keep</code> setting — <code class="inline">members[1:]</code> (tangtangon ang tanan GAWAS SA FIRST, kung <code class="inline">keep="first"</code>) o <code class="inline">members[:-1]</code> (tangtangon ang tanan GAWAS SA LAST, kung <code class="inline">keep="last"</code>). Gamiton ang SET (<code class="inline">to_drop</code>) para ma-collect tanan nga index nga i-drop gikan sa tanan groups. At the end, <code class="inline">df.drop(index=...)</code> — pandas built-in ra ni for the actual removal (dili na need i-reimplement, kay ang "pag-identify" sa duplicates mao man ang original nga logic, not the drop itself).</p>
+</div>
+</div>
+
+<a class="top-link" href="#overview">↑ Back to Overview</a>
+
+<!-- ======================================================================= -->
+<!-- VINCE                                                                   -->
+<!-- ======================================================================= -->
+
+<h2 id="vince" class="member-title m3">Vince Reyland C. Valmoria</h2>
+<div class="intro-box">
+<p>Vince's part kay duha pa ka structured-data cleaner: ang <code class="inline">CategoryNormalizer</code> (second consumer sa StringMatcher, for messy categories) ug ang <code class="inline">DateAmbiguityScanner</code> (for ambiguous dates — lahi kaayo siya og approach, dili fuzzy matching, kundili pattern/logic-based classification).</p>
+</div>
+
+<h3 id="vince-categories" class="file-title">categories.py — CategoryNormalizer</h3>
+<div class="file-path">src/puripyts/categories.py</div>
+
+<div class="chunk">
+<h4>1. Module docstring</h4>
+<pre><code>"""
+CategoryNormalizer - cleans up messy category/text columns where the same
+real value got typed in different ways.
+
+Classic example: a "status" column with "n/a", "N/A", "NA", "not
+applicable" all meaning the same thing. pandas has nothing built in for
+this - you'd normally have to write your own .replace() dictionary by
+hand and hope you caught every variant. This automates finding those
+variants using the same StringMatcher used by NearDuplicateDetector.
+"""</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Common problem gyud ni sa real data: survey forms, manual entry, excel exports — daghan paagi mo-type og "wala" o "N/A" nga same ra og meaning pero lahi ang spelling. Dili ni automated sa pandas — manual ra gyud (<code class="inline">.replace({"n/a": "N/A", ...})</code> nga kinahanglan nimo himoon one by one). Gi-automate namo ni.</p>
+<p class="how"><b>How</b> Gamiton ang same nga <code class="inline">StringMatcher</code> nga gi-gamit ni <code class="inline">NearDuplicateDetector</code> (mao nga nag-share sila og usa ka engine — <b>composition</b> gikan sa duha ka lahi nga cleaner padulong sa usa ka lahi nga helper class).</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>2. class + __init__ — Settings</h4>
+<pre><code>class CategoryNormalizer(BaseCleaner):
+    def __init__(self, column, canonical=None, threshold=0.8, matcher=None, name=None):
+        super().__init__(name)
+        if not 0 &lt; threshold &lt;= 1:
+            raise ValueError("threshold must be between 0 (exclusive) and 1")
+        self._column = column
+        self._canonical = list(canonical) if canonical is not None else None
+        self._threshold = float(threshold)
+        self._matcher = matcher if matcher is not None else StringMatcher()
+        self._mapping = {}  # filled in after clean() runs, see .mapping property</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Naa'y DUHA ka mode: (1) kung walay gipasa nga <code class="inline">canonical</code> list, automatic na lang mo-decide ang system unsay "correct" spelling (base sa pinaka-common). (2) Kung naa'y <code class="inline">canonical</code> list (gi-specify sa user — ex: ["active", "inactive"]), mag-snap na lang ang messy values padulong sa pinaka-close nga canonical value.</p>
+<p class="how"><b>How</b> <code class="inline">self._mapping = {}</code> — initialize as blank, pero i-fill-in lang ni after mo-run ang <code class="inline">clean()</code> (mahimo siyang "result" nga pwede ma-inspect after — check sa <code class="inline">mapping</code> property sa next chunk).</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>3-4. Properties + _params()</h4>
+<pre><code>@property
+def column(self):
+    return self._column
+
+@property
+def canonical(self):
+    return None if self._canonical is None else list(self._canonical)
+
+@property
+def threshold(self):
+    return self._threshold
+
+@property
+def mapping(self):
+    """What got replaced with what, from the last clean() call. Mostly for debugging/reports."""
+    return dict(self._mapping)
+
+def _params(self):
+    return {"column": self._column, "canonical": self._canonical, "threshold": self._threshold}</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Ang <code class="inline">mapping</code> property important kaayo for transparency — makita nimo unsay gi-replace padulong sa unsa (debugging/documentation purpose), nga gi-gamit pud sa <code class="inline">demo.py</code> para ipakita unsa gyud ang nahitabo.</p>
+<p class="how"><b>How</b> <code class="inline">dict(self._mapping)</code> — nag-return og BAG-ONG dict (copy), same ra gihapon ang pattern sa ubang encapsulation diri.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>5. _build_mapping_against_canonical() — Mode 1: fixed list</h4>
+<pre><code>def _build_mapping_against_canonical(self, values):
+    mapping = {}
+    for value in values:
+        best, best_score = value, 0.0
+        for candidate in self._canonical:
+            score = self._matcher.similarity(value, candidate)
+            if score &gt; best_score:
+                best, best_score = candidate, score
+        mapping[value] = best if best_score &gt;= self._threshold else value
+    return mapping</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Kung naa nay gi-specify nga correct spelling (ex: user mismo mo-ingon "active", "inactive" ang tama), gamiton ni para mag-snap ang messy values padulong ana.</p>
+<p class="how"><b>How</b> Matag messy value, i-compare batok sa TANAN candidate sa canonical list, pangitaon ang PINAKATAAS nga similarity score (<code class="inline">best</code>/<code class="inline">best_score</code> tracking pattern — classic "find the max" loop). Kung ang best score kay naa o mas taas sa threshold, gamiton ang canonical value; kung dili gyud kasarang, bilin ra ang original value (not snapped, kay basin walay close enough nga match — peligro man kung i-force snap sa dili gyud similar nga value).</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>6. _build_mapping_auto() — Mode 2: automatic clustering</h4>
+<pre><code>def _build_mapping_auto(self, values):
+    # count how often each exact value shows up so we can pick the most
+    # common spelling as the "canonical" one for each cluster
+    counts = Counter(values)
+    clusters = self._matcher.cluster(list(counts.keys()), self._threshold)
+
+    # clusters maps value -> representative (whichever value was seen
+    # first in that group). We want the MOST COMMON value in the group
+    # to be canonical instead, not just whichever came first.
+    groups = {}
+    for value, rep in clusters.items():
+        groups.setdefault(rep, []).append(value)
+
+    mapping = {}
+    for rep, members in groups.items():
+        winner = max(members, key=lambda v: counts[v])
+        for member in members:
+            mapping[member] = winner
+    return mapping</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> This is the "smart" part — kung walay gi-specify nga canonical list, need nga ang system MISMO ang mo-decide unsay "correct"/"most representative" nga spelling. Ang assumption namo: ang PINAKA-COMMON nga spelling sa group mao ang pinaka-"canonical" (ex: kung "active" naa 5 ka times pero "Active" naa ra 1, dapat "active" ang mogawas nga result, not "Active" bisan unsa pa ka una kini na-encounter).</p>
+<p class="how"><b>How</b> Step by step: (1) i-count matag UNIQUE value (<code class="inline">Counter(values)</code> — gikan sa <code class="inline">collections</code> module, nag-build og frequency dict). (2) i-cluster ang mga unique values gamit ang <code class="inline">StringMatcher.cluster()</code> (gikan ni Nyljohn's matching.py) — this mo-group sa mga same values, ug mo-return og mapping ngadto sa "first-seen" nga representative (dili pa gyud ang pinaka-common). (3) kay ang <code class="inline">cluster()</code> nag-gamit og "first-seen" ra, need i-reorganize: i-group pag-usab base sa representative (<code class="inline">groups.setdefault(rep, []).append(value)</code> — classic "group by" pattern gamit og dict). (4) Matag group, pangitaon ang PINAKADAGHAN ang count (<code class="inline">max(members, key=lambda v: counts[v])</code>) — this is the real "winner" nga gamiton as canonical. (5) i-map ang tanan members sa group padulong sa winner.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>7. clean() — Applying the mapping to the DataFrame</h4>
+<pre><code>def clean(self, df):
+    """Replace messy values in the target column with their canonical form."""
+    self._check_df(df)
+    if self._column not in df.columns:
+        raise KeyError(f"column not found in DataFrame: {self._column!r}")
+
+    result = df.copy()
+    series = result[self._column]
+    all_values = series.dropna().astype(str).tolist()  # keep repeats - we need counts
+
+    if self._canonical:
+        self._mapping = self._build_mapping_against_canonical(set(all_values))
+    else:
+        self._mapping = self._build_mapping_auto(all_values)
+
+    changed = 0
+
+    def apply_mapping(value):
+        nonlocal changed
+        if value is None or (isinstance(value, float) and value != value):  # NaN check
+            return value
+        replacement = self._mapping.get(str(value), value)
+        if replacement != value:
+            changed += 1
+        return replacement
+
+    result[self._column] = series.map(apply_mapping)
+    self._record(changed, f"Normalized {changed} value(s) in column '{self._column}'")
+    return result</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> This orchestrates ang duha ka mode (canonical vs auto), then mo-apply sa result ngadto sa actual DataFrame column.</p>
+<p class="how"><b>How</b> Key insight: <code class="inline">series.dropna().astype(str).tolist()</code> — gikuha KEEP REPEATS (dili unique ra), kay need gyud ang COUNT (kinsa ang pinaka-common) for <code class="inline">_build_mapping_auto()</code>. Kung dili ni gi-keep ang repeats, dili ma-determine kinsa gyud ang "most common". Ang <code class="inline">if self._canonical:</code> — mag-branch depende naa bay gipasa nga canonical list. Ang <code class="inline">apply_mapping()</code> kay usa ka inner/nested function (closure) nga gi-gamit sa <code class="inline">series.map()</code> — gi-gamit ang <code class="inline">nonlocal changed</code> para ma-update ang counter gikan sa sulod sa inner function (dili ni pwede without <code class="inline">nonlocal</code>, kay default sa Python, ang variable assignment sa sulod sa function kay LOCAL ra unless i-declare nimo nga <code class="inline">nonlocal</code> o <code class="inline">global</code>). Naa'y NaN check (<code class="inline">value != value</code> — classic trick, kay ang NaN dili same bisan sa iyang kaugalingon sa IEEE float comparison) para dili mausab ang missing values.</p>
+</div>
+</div>
+
+<a class="top-link" href="#overview">↑ Back to Overview</a>
+
+<h3 id="vince-dates" class="file-title">dates.py — DateAmbiguityScanner</h3>
+<div class="file-path">src/puripyts/dates.py</div>
+
+<div class="chunk">
+<h4>1. Module docstring</h4>
+<pre><code>"""
+DateAmbiguityScanner - flags dates that are genuinely ambiguous instead of
+silently guessing.
+
+The problem: "03/04/2024" could mean March 4th OR April 3rd and there's no
+way to know just from looking at it. pandas.to_datetime() and libraries
+like dateparser will parse it anyway using a default assumption, which
+means it can silently get the date wrong. This class instead tells you
+exactly which values are actually ambiguous, so a human can make the call.
+
+A date is NOT ambiguous if one of the first two numbers is over 12 (it has
+to be the day then), or if the first field looks like a 4-digit year.
+"""</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Lahi kaayo siya og approach gikan sa StringMatcher-based cleaners — diri, dili "same ba ni duha ka string", kundili "unsa gyud ang TINUOD nga meaning ani nga date, o wala gyud mahibaw-i?" Important kaayo ni kay ang silent wrong guess (naandan sa other library) kay danger — pwede mo-corrupt sa data nga wala ka kabalo. Mas maayo nga i-flag lang para ang tawo mismo ang mo-decide.</p>
+<p class="how"><b>How</b> Logical rule ra ang gi-gamit (dili fuzzy matching): kung ang usa sa first duha ka numero mas taas sa 12, automatic DAY na siya (kay walay 13th month), so dili na ambiguous. Kung pareho sila 12 pababa (pwede pud mahimong month), pwede gyud puhon ang duha (DD/MM o MM/DD) — ambiguous gyud.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>2. _DATE_PATTERN regex + _classify() function</h4>
+<pre><code># matches things like 03/04/2024, 3-4-24, 2024.03.04, etc.
+_DATE_PATTERN = re.compile(r"^\s*(\d{1,4})[-/.](\d{1,2})[-/.](\d{1,4})\s*$")
+
+
+def _classify(date_string):
+    """Look at a single date string and figure out if it's ambiguous."""
+    if not isinstance(date_string, str):
+        return {"parsed": False, "ambiguous": False}
+
+    match = _DATE_PATTERN.match(date_string)
+    if not match:
+        return {"parsed": False, "ambiguous": False}
+
+    first, second, third = (int(match.group(i)) for i in (1, 2, 3))
+
+    # ISO-ish: first field is clearly a year (4 digits, or &gt; 31)
+    if len(match.group(1)) == 4 or first &gt; 31:
+        return {"parsed": True, "ambiguous": False, "year": first, "month": second, "day": third, "style": "ymd"}
+
+    # last field is clearly the year
+    if len(match.group(3)) == 4 or third &gt; 31:
+        year = third
+        if first &gt; 12:
+            return {"parsed": True, "ambiguous": False, "year": year, "month": second, "day": first, "style": "dmy"}
+        if second &gt; 12:
+            return {"parsed": True, "ambiguous": False, "year": year, "month": first, "day": second, "style": "mdy"}
+        # both &lt;= 12, could be either order
+        return {"parsed": True, "ambiguous": True, "year": year, "field_a": first, "field_b": second}
+
+    # couldn't even tell which field is the year - treat as unparsed
+    return {"parsed": False, "ambiguous": False}</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> This is the "brain" sa whole class — standalone function siya (dili method, module-level ra), kay walay gi-need nga <code class="inline">self</code>, pure function ra siya (input date string, output classification dict). Gi-himo nga separate function instead of method para sayon ma-test/ma-reuse (gi-gamit sa <code class="inline">scan()</code> sa next).</p>
+<p class="how"><b>How</b> Step by step nga decision tree: (1) ang <code class="inline">_DATE_PATTERN</code> regex kay mo-match sa format nga "number-separator-number-separator-number" (naa'y flexible separator: <code class="inline">-</code>, <code class="inline">/</code>, o <code class="inline">.</code>). Kung dili ni-match (dili gani mura og date), <code class="inline">parsed: False</code> dayon. (2) Kung ang FIRST field kay 4 digits o mas taas sa 31, klaro nga YEAR na siya (walay month or day nga mosobra 31) — ISO style (yyyy-mm-dd), NOT ambiguous. (3) Kung ang LAST field mao ang year (4 digits o &gt;31), i-check ang first duha ka field: kung naa'y usa nga &gt;12, klaro nga DAY dayon na siya (dili pwede mahimong month), not ambiguous. (4) Kung PAREHA SILA 12 pababa (pwede tanan mahimong month or day), MAO NA GYUD ANG AMBIGUOUS CASE — walay paagi mahibaw-an unsa ang tinuod nga tumong.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>3-4. class + __init__ + properties</h4>
+<pre><code>class DateAmbiguityScanner(BaseCleaner):
+    def __init__(self, column, assume=None, name=None):
+        super().__init__(name)
+        if assume not in (None, "day_first", "month_first"):
+            raise ValueError("assume must be None, 'day_first', or 'month_first'")
+        self._column = column
+        self._assume = assume
+
+    @property
+    def column(self):
+        return self._column
+
+    @property
+    def assume(self):
+        return self._assume
+
+    def _params(self):
+        return {"column": self._column, "assume": self._assume}</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Ang <code class="inline">assume</code> kay OPTIONAL feature — default <code class="inline">None</code> (flag ra, dili mo-resolve), pero pwede ka mo-pasa og <code class="inline">"day_first"</code> o <code class="inline">"month_first"</code> kung gusto nimo naa gihapoy best-guess resolved date for the ambiguous ones (pero klaro gihapon kay naa bay separate column nga nag-flag kung ambiguous ba).</p>
+<p class="how"><b>How</b> Same pattern — inherit, validate sa constructor, properties for encapsulation.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>5-6. scan() ug _resolve()</h4>
+<pre><code>def scan(self, df):
+    """Return one classification dict per row, same order as df."""
+    self._check_df(df)
+    if self._column not in df.columns:
+        raise KeyError(f"column not found in DataFrame: {self._column!r}")
+    return [_classify(v) for v in df[self._column]]
+
+def _resolve(self, info):
+    if not info["parsed"]:
+        return None
+    if not info["ambiguous"]:
+        return f"{info['year']:04d}-{info['month']:02d}-{info['day']:02d}"
+    if self._assume is None:
+        return None
+    if self._assume == "day_first":
+        day, month = info["field_a"], info["field_b"]
+    else:
+        month, day = info["field_a"], info["field_b"]
+    return f"{info['year']:04d}-{month:02d}-{day:02d}"</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Ang <code class="inline">scan()</code> kay para makita lang ang classification per row (debugging/inspection), same sa pattern sa <code class="inline">find_duplicates()</code> ni Nyljohn — separate ang "pag-analyze" gikan sa "pag-apply sa result". Ang <code class="inline">_resolve()</code> mao ang mo-convert sa classification ngadto sa actual ISO date string, depende sa <code class="inline">assume</code> setting.</p>
+<p class="how"><b>How</b> <code class="inline">[_classify(v) for v in df[self._column]]</code> — list comprehension, i-apply ang <code class="inline">_classify()</code> function (gikan sa module-level) sa matag value sa column. Sa <code class="inline">_resolve()</code>: kung wala gyud na-parse, <code class="inline">None</code>. Kung na-parse pero NOT ambiguous, i-format dayon ang ISO date (<code class="inline">:04d</code>/<code class="inline">:02d</code> = zero-padding, ex: "2024-03-04"). Kung AMBIGUOUS gyud, depende sa <code class="inline">assume</code> unsa ang <code class="inline">day</code> ug <code class="inline">month</code> gikan sa duha ka naka-store nga fields (<code class="inline">field_a</code>/<code class="inline">field_b</code>).</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>7. clean() — Adding new columns</h4>
+<pre><code>def clean(self, df):
+    """Add &lt;column&gt;_ambiguous (bool) and, if assume is set, &lt;column&gt;_iso (resolved date)."""
+    self._check_df(df)
+    classifications = self.scan(df)
+    result = df.copy()
+
+    ambiguous_flags = [c["ambiguous"] for c in classifications]
+    result[f"{self._column}_ambiguous"] = ambiguous_flags
+
+    if self._assume is not None:
+        result[f"{self._column}_iso"] = [self._resolve(c) for c in classifications]
+
+    flagged = sum(ambiguous_flags)
+    self._record(flagged, f"Flagged {flagged} ambiguous date(s) in column '{self._column}'")
+    return result</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Important: dili ni cleaner nga MAG-TANGTANG o MAG-ILIS sa original data — mag-DUGANG lang og new columns (<code class="inline">_ambiguous</code> flag, optional <code class="inline">_iso</code>). Deliberate design choice ni — dili dapat ma-lose ang original raw value, kay basin ang resolved guess sayop diay.</p>
+<p class="how"><b>How</b> <code class="inline">sum(ambiguous_flags)</code> — kay list of booleans man ni (True/False), ug sa Python, <code class="inline">True == 1</code>, so ang <code class="inline">sum()</code> mo-count sa pila ka True (pila ka ambiguous). Ang new column name kay dynamic (<code class="inline">f"{self._column}_ambiguous"</code>) — depende sa unsay gi-specify nga column, ex: "signup_date_ambiguous".</p>
+</div>
+</div>
+
+<a class="top-link" href="#overview">↑ Back to Overview</a>
+
+<!-- ======================================================================= -->
+<!-- JOVEN                                                                   -->
+<!-- ======================================================================= -->
+
+<h2 id="joven" class="member-title m4">Joven P. Cabañez</h2>
+<div class="intro-box">
+<p>Joven's part kay ang duha ka unstructured-text cleaner: <code class="inline">MojibakeFixer</code> (for broken encoding, ex: "cafÃ©" dapat "café") ug <code class="inline">MarkupStripper</code> (for removing HTML tags). Lahi kaayo sila og domain gikan sa structured-data cleaners sa uban — diri, raw text mismo ang gi-process, dili rows/duplicates.</p>
+</div>
+
+<h3 id="joven-encoding" class="file-title">encoding.py — MojibakeFixer</h3>
+<div class="file-path">src/puripyts/encoding.py</div>
+
+<div class="chunk">
+<h4>1. Module docstring</h4>
+<pre><code>"""
+MojibakeFixer - repairs text that got decoded with the wrong encoding.
+
+"Mojibake" is the name for garbled text like "Ã©" showing up where "é"
+should be. It usually happens when UTF-8 bytes get decoded as Latin-1 (or
+Windows-1252) by mistake - a classic Excel/CSV export problem. There's a
+library called ftfy that fixes this really well, but it uses a big lookup
+table of ~400 characters we didn't have time to reproduce. What we built:
+  1. Try re-encoding the text back into the encoding it was probably
+     misread as, then decoding with the encoding it should have used.
+  2. Score how "normal" the result looks compared to the original.
+  3. If a candidate fix scores better, use it. Otherwise leave it alone.
+"""</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> "Mojibake" problem kay classic kaayo sa data cleaning — common siya mahitabo kung ang file (CSV/Excel export) kay gi-encode as UTF-8 pero gi-decode as Latin-1/Windows-1252 (o vice versa). Naa'y existing library ("ftfy") nga mas advanced, pero dako kaayo iyang lookup table (~400 characters) nga wala namo gi-reproduce — gi-simplify namo ang core idea niya instead of i-copy ang whole library.</p>
+<p class="how"><b>How</b> Approach: "try-and-score". I-try i-reverse ang sayop nga decoding (encode balik sa sayop nga encoding, then decode gamit ang tama nga encoding), then i-compare kung mas "maayo" ba tan-awon ang result compared sa original — kung mas maayo, gamiton; kung dili, bilin ra ang original (safe default, dili siya mag-assume nga need gyud i-fix).</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>2. Constants — _CANDIDATE_ROUND_TRIPS, _TELLTALE_MARKERS</h4>
+<pre><code># (encoding it was probably misread as, encoding it should have used)
+_CANDIDATE_ROUND_TRIPS = [
+    ("latin-1", "utf-8"),
+    ("cp1252", "utf-8"),
+]
+
+# short strings that show up a LOT in utf-8-as-latin1/cp1252 mojibake and
+# almost never show up in normal text
+_TELLTALE_MARKERS = ("Ã", "â€", "Â«", "Â»", "�")</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Instead og mag-try sa TANAN possible nga encoding combinations (daghan kaayo ug slow), gi-focus na lang namo sa DUHA ka pinaka-common nga round-trip (latin-1→utf-8 ug cp1252→utf-8) kay mao ni ang pinaka-naandan nga sayop sa real-world (research namo nga nahibaw-an). Ang <code class="inline">_TELLTALE_MARKERS</code> kay mga specific character sequence nga halos sigurado nga sign sa mojibake (dili gyud mogawas sa normal text).</p>
+<p class="how"><b>How</b> List of tuples — matag tuple naa'y <code class="inline">(bad_encoding, good_encoding)</code>. Ang <code class="inline">_TELLTALE_MARKERS</code> kay tuple of strings nga gi-gamit sa scoring function sa next.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>3. _badness() — Scoring how "broken" the text looks</h4>
+<pre><code>def _badness(text):
+    """Rough score for "how broken does this text look". Lower is better."""
+    score = text.count("�") * 10  # the official "I couldn't decode this" character
+    score += sum(1 for ch in text if ord(ch) &lt; 32 and ch not in "\t\n\r")
+    for marker in _TELLTALE_MARKERS:
+        score += text.count(marker)
+    return score</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Need namo og "numeric score" para ma-compare kung ang ORIGINAL text o ang FIXED version ang mas "maayo" — dili pwede subjective judgment, need automated ug consistent.</p>
+<p class="how"><b>How</b> Tulo ka factor nga gi-combine: (1) <code class="inline">"�"</code> (the official "unable to decode" replacement character) — pinaka-dako og penalty (×10), kay klaro gyud kaayo nga sign ni og totally broken nga encoding. (2) control characters (<code class="inline">ord(ch) &lt; 32</code>, gawas sa tab/newline/carriage-return) — dili dapat mogawas sa normal text, sign ni og sayop nga decoding. (3) matag telltale marker (gikan sa constants sa taas), i-count pila ka times mogawas — mas daghan, mas "broken" ang score.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>4. fix_mojibake() — The actual repair function</h4>
+<pre><code>def fix_mojibake(text):
+    """Try to repair one string. Safe to call directly on a plain string too."""
+    if not isinstance(text, str) or not text:
+        return text
+
+    best = text
+    best_score = _badness(text)
+
+    for bad_encoding, good_encoding in _CANDIDATE_ROUND_TRIPS:
+        try:
+            candidate = text.encode(bad_encoding).decode(good_encoding)
+        except (UnicodeEncodeError, UnicodeDecodeError):
+            continue  # that round trip just isn't possible for this string, skip it
+
+        candidate_score = _badness(candidate)
+        if candidate_score &lt; best_score:
+            best, best_score = candidate, candidate_score
+
+    return best</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> This is the core algorithm — module-level function ni (dili method sa class), para pwede siya ma-call direct sa plain string (walay need himoon pa og object/DataFrame), ug sayon ma-test isolated.</p>
+<p class="how"><b>How</b> Step by step: (1) i-score una ang original text (starting "best"). (2) i-loop ang tanan candidate round-trips — I-TRY ang <code class="inline">text.encode(bad_encoding).decode(good_encoding)</code>, nga ang meaning: "kung kani nga text, atong i-encode balik sa sayop nga encoding (para makuha balik ang original bytes), then i-decode gamit ang TAMA nga encoding, unsa ang mogawas?" (3) naa'y <code class="inline">try/except</code> kay dili tanan encoding combinations valid for all strings — kung mo-fail (<code class="inline">UnicodeEncodeError</code> o <code class="inline">UnicodeDecodeError</code>), i-skip na lang (<code class="inline">continue</code>), dili ni error sa whole function. (4) i-score ang candidate, i-compare sa best score karon — kung mas maayo (mas gamay ang score), i-update ang <code class="inline">best</code>. (5) At the end, i-return ang PINAKA-MAAYO nga version nga nakita (pwede ra gihapon mao ang original kung wala'y nakita nga mas maayo).</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>5. class + __init__ + properties + _params()</h4>
+<pre><code>class MojibakeFixer(BaseCleaner):
+    """Scans text column(s) and repairs encoding mistakes where it can."""
+
+    def __init__(self, columns=None, name=None):
+        super().__init__(name)
+        self._columns = list(columns) if columns is not None else None
+
+    @property
+    def columns(self):
+        return None if self._columns is None else list(self._columns)
+
+    def _params(self):
+        return {"columns": self._columns}</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Flexible siya — pwede ka mag-specify og specific columns ra, o kung wala, mag-auto-detect siya og tanan text columns (check sa next method).</p>
+<p class="how"><b>How</b> Same pattern ra gihapon sa inheritance/encapsulation nga nakita na nato sa mga una.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>6-7. _text_columns() ug clean()</h4>
+<pre><code>def _text_columns(self, df):
+    if self._columns is not None:
+        missing = [c for c in self._columns if c not in df.columns]
+        if missing:
+            raise KeyError(f"columns not found in DataFrame: {missing}")
+        return self._columns
+    return [c for c in df.columns if pd.api.types.is_object_dtype(df[c])
+            or pd.api.types.is_string_dtype(df[c])]
+
+def clean(self, df):
+    """Run fix_mojibake() over every value in the target text columns."""
+    self._check_df(df)
+    result = df.copy()
+    changed = 0
+
+    for col in self._text_columns(df):
+        original = result[col]
+        fixed = original.map(fix_mojibake)
+        changed += int(((original != fixed) &amp; original.notna()).sum())
+        result[col] = fixed
+
+    self._record(changed, f"Fixed encoding on {changed} value(s)")
+    return result</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Ang <code class="inline">_text_columns()</code> mao ang "auto-detect" logic — kung walay gi-specify nga columns, pangitaon ra ang mga column nga text/object type (dili numeric/boolean, kay way sense i-check ang numbers for encoding issues).</p>
+<p class="how"><b>How</b> Sa <code class="inline">_text_columns()</code>: kung naa'y gi-specify, i-validate una nga naa gyud silang tanan sa DataFrame (<code class="inline">missing</code> check, raise <code class="inline">KeyError</code> kung dili). Kung wala, gamiton ang pandas built-in type checkers (<code class="inline">is_object_dtype</code>, <code class="inline">is_string_dtype</code>) para automatic ma-detect ang text columns. Sa <code class="inline">clean()</code>: <code class="inline">original.map(fix_mojibake)</code> — i-apply ang function per-value (pandas <code class="inline">.map()</code>). Ang <code class="inline">changed</code> counting kay medyo tricky: <code class="inline">((original != fixed) &amp; original.notna()).sum()</code> — i-compare element-wise ang duha ka Series (True/False per row), then AND sa <code class="inline">notna()</code> para dili ma-counted ang NaN values as "nausab" (kay ang NaN comparison kanunay False man gani). At the end, i-sum (count pila ka True).</p>
+</div>
+</div>
+
+<a class="top-link" href="#overview">↑ Back to Overview</a>
+
+<h3 id="joven-markup" class="file-title">markup.py — MarkupStripper</h3>
+<div class="file-path">src/puripyts/markup.py</div>
+
+<div class="chunk">
+<h4>1. Module docstring</h4>
+<pre><code>"""
+MarkupStripper - removes HTML tags from text, without using BeautifulSoup
+or lxml.
+
+The "obvious" way is a regex like re.sub('&lt;[^&gt;]+&gt;', '', text). The problem
+is that breaks on stuff like:
+
+    &lt;a title="click here -&gt; now"&gt;link&lt;/a&gt;
+
+because the '&gt;' inside the attribute value closes the regex match early.
+A proper parser handles this because it understands "inside a tag" vs
+"inside text" as actual state, not just pattern matching. This is a small
+hand-written state machine: it walks through the string character by
+character and tracks whether it's currently "inside a tag" or not, plus
+special handling so &lt;script&gt;, &lt;style&gt;, and HTML comments get skipped.
+"""</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> This is the most "technical" explanation sa whole project — ang naandan nga way (single regex) kay naa'y REAL BUG: kung ang usa ka HTML attribute (ex: <code class="inline">title="click -&gt; here"</code>) naa'y literal nga <code class="inline">&gt;</code> sa sulod sa quotes, ang regex dayon mo-stop didto (sayop nga spot), chopping sa text nga dili dapat. Dili namo gusto mag-gamit og full library (BeautifulSoup/lxml) kay out-of-scope sa "hand-rolled" nga tema sa project, pero need gihapon og "level up" gikan sa basic regex.</p>
+<p class="how"><b>How</b> Gi-himo namo ang solution nga "state machine" — i-walk ang string CHARACTER BY CHARACTER, ug i-track kung "naa ba ko karon sa sulod sa tag" (<code class="inline">in_tag</code>) o "naa ba ko sa sulod sa quoted attribute" (<code class="inline">in_quote</code>). Ang <code class="inline">&gt;</code> dili na basta basta mag-close sa tag kung naa pa diay ka sa sulod sa quotes — this is the correct fix sa bug sa regex.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>2. Constants — regex for whitespace cleanup</h4>
+<pre><code>_WHITESPACE_RUN = re.compile(r"[ \t]+")
+_BLANK_LINES = re.compile(r"\n\s*\n+")</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> After ma-strip ang tags, naa'y mabilin nga sobra nga spaces/blank lines sa dapit diin naa dati ang tags — need gyud nga "cleanup pass" after sa main stripping logic.</p>
+<p class="how"><b>How</b> Duha ka regex ra ni (dili state machine, kay simple whitespace collapsing ra, dili na complex): <code class="inline">_WHITESPACE_RUN</code> mo-match og pila-pila ka space/tab nga naglunop (i-collapse ngadto sa usa). <code class="inline">_BLANK_LINES</code> mo-match og multiple blank lines (i-collapse ngadto sa usa ka blank line ra).</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>3. strip_markup() — The state machine itself (THE MOST COMPLICATED PART)</h4>
+<pre><code>def strip_markup(text):
+    """Strip HTML tags out of one string. Safe to call on a plain string directly."""
+    if not isinstance(text, str) or not text:
+        return text
+
+    lowered = text.lower()
+    out_chars = []
+    i, n = 0, len(text)
+    in_tag = False
+    in_quote = None  # None, or the quote character (' or ") we're currently inside
+    skip_until = None  # set to "&lt;/script&gt;", "&lt;/style&gt;", or "--&gt;" while inside one
+
+    while i &lt; n:
+        if skip_until is not None:
+            end = lowered.find(skip_until, i)
+            if end == -1:
+                break
+            i = end + len(skip_until)
+            skip_until = None
+            in_tag = False
+            continue
+
+        ch = text[i]
+
+        if ch == "&lt;" and not in_tag:
+            if lowered.startswith("&lt;!--", i):
+                skip_until = "--&gt;"
+            elif lowered.startswith("&lt;script", i):
+                skip_until = "&lt;/script&gt;"
+            elif lowered.startswith("&lt;style", i):
+                skip_until = "&lt;/style&gt;"
+            in_tag = True
+            i += 1
+            continue
+
+        if in_tag and ch in ("'", '"'):
+            if in_quote is None:
+                in_quote = ch
+            elif in_quote == ch:
+                in_quote = None
+            i += 1
+            continue
+
+        if ch == "&gt;" and in_tag and in_quote is None:
+            in_tag = False
+            i += 1
+            continue
+
+        if not in_tag:
+            out_chars.append(ch)
+        i += 1
+
+    stripped = "".join(out_chars)
+    unescaped = html.unescape(stripped)
+    collapsed = _WHITESPACE_RUN.sub(" ", unescaped)
+    collapsed = _BLANK_LINES.sub("\n\n", collapsed)
+    return collapsed.strip()</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> This is the best one i-explain kung mangutana ang panel og "what was hardest to code" — genuine state machine ni, dili lang basta if-else. Need namo i-track og TULO ka dimension sa state dungan: (1) naa ba sa sulod sa tag, (2) naa ba sa sulod sa quote, (3) naa ba sa sulod sa &lt;script&gt;/&lt;style&gt;/comment nga need i-skip tanan.</p>
+<p class="how"><b>How</b> Step by step: (1) <b>Variables for state</b> — <code class="inline">i</code> ang current position (index) sa string, <code class="inline">in_tag</code> (True/False), <code class="inline">in_quote</code> (None o ang quote character), <code class="inline">skip_until</code> (None o ang closing marker nga gina-search kung naa sa sulod sa script/style/comment). (2) <b>Ang while loop</b> mo-walk ONE CHARACTER AT A TIME, apil ang pag-increment sa <code class="inline">i</code> matag branch (manual pointer movement, same sa C-style loop). (3) <b>Kung naa sa "skip mode"</b> (<code class="inline">skip_until</code> is not None) — meaning naa ta sa sulod sa &lt;script&gt;, &lt;style&gt;, o comment — pangitaon dayon ang closing marker (<code class="inline">lowered.find(skip_until, i)</code>), i-jump dayon ang <code class="inline">i</code> after sa closing marker, OR kung wala nakit-i (unterminated), i-break na lang (bail out, dili na mag-crash). (4) <b>Kung nakit-an og new opening tag</b> (<code class="inline">&lt;</code> ug wala pa sa sulod sa tag) — i-check kung <code class="inline">&lt;!--</code> (comment), <code class="inline">&lt;script</code>, o <code class="inline">&lt;style</code> — kung oo, i-set ang <code class="inline">skip_until</code> padulong sa angay nga closing marker. (5) <b>Kung naa sa sulod sa tag ug nakakita og quote character</b> (<code class="inline">'</code> o <code class="inline">"</code>) — this is the FIX sa bug nga gi-mention sa docstring: kung wala pa ta sa sulod sa quote, i-mark nga naa na ta (<code class="inline">in_quote = ch</code>); kung naa na ta sa sulod ug same quote character, i-mark nga wala na (pagawas). (6) <b>Kung nakakita og <code class="inline">&gt;</code> ug naa sa sulod sa tag UG WALA SA SULOD SA QUOTE</b> — diri ra klaro nga mo-close ang tag (<code class="inline">in_tag = False</code>) — kung naa gihapon sa sulod sa quote, dili ni mo-close (kay basin literal nga <code class="inline">&gt;</code> ra diay sa sulod sa attribute value). (7) <b>Kung dili sa sulod sa tag</b> — i-append ang character sa <code class="inline">out_chars</code> (tinuod nga "visible text", dili tag markup). (8) At the end: i-join ang result, i-unescape ang HTML entities (<code class="inline">&amp;amp;</code> → <code class="inline">&amp;</code>), then i-clean ang extra whitespace/blank lines gikan sa constants sa taas.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>4. class + __init__ + properties + _params()</h4>
+<pre><code>class MarkupStripper(BaseCleaner):
+    """Strips HTML tags out of text column(s)."""
+
+    def __init__(self, columns=None, name=None):
+        super().__init__(name)
+        self._columns = list(columns) if columns is not None else None
+
+    @property
+    def columns(self):
+        return None if self._columns is None else list(self._columns)
+
+    def _params(self):
+        return {"columns": self._columns}</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Same design ra gihapon sa <code class="inline">MojibakeFixer</code> — klaro nga "pattern consistency" sa whole package: tanan cleaner naa'y same "shape" (inherit, validate sa init, properties, <code class="inline">_params()</code>, <code class="inline">clean()</code>) bisan lahi ang internal logic.</p>
+<p class="how"><b>How</b> Walay bag-o diri — same ra sa gipakita na nato permi.</p>
+</div>
+</div>
+
+<div class="chunk">
+<h4>5-6. _text_columns() ug clean()</h4>
+<pre><code>def _text_columns(self, df):
+    if self._columns is not None:
+        missing = [c for c in self._columns if c not in df.columns]
+        if missing:
+            raise KeyError(f"columns not found in DataFrame: {missing}")
+        return self._columns
+    return [c for c in df.columns if pd.api.types.is_object_dtype(df[c])
+            or pd.api.types.is_string_dtype(df[c])]
+
+def clean(self, df):
+    """Run strip_markup() over every value in the target text columns."""
+    self._check_df(df)
+    result = df.copy()
+    changed = 0
+
+    for col in self._text_columns(df):
+        original = result[col]
+        stripped = original.map(strip_markup)
+        changed += int(((original != stripped) &amp; original.notna()).sum())
+        result[col] = stripped
+
+    self._record(changed, f"Stripped markup from {changed} value(s)")
+    return result</code></pre>
+<div class="explain">
+<p class="why"><b>Why</b> Literal same structure sa <code class="inline">MojibakeFixer.clean()</code> — nag-share sila og same "shape" (auto-detect text columns, apply function per-value, count changes) bisan lahi ra gyud ang internal function (<code class="inline">fix_mojibake</code> vs <code class="inline">strip_markup</code>).</p>
+<p class="how"><b>How</b> <code class="inline">original.map(strip_markup)</code> — i-apply ang state machine nga gi-explain sa taas per-value gamit ang pandas <code class="inline">.map()</code>. Ang counting logic same ra gihapon sa pattern sa MojibakeFixer (compare + notna + sum).</p>
+</div>
+</div>
+
+<a class="top-link" href="#overview">↑ Back to Overview</a>
+
+<div class="badge-note" style="margin-top:60px;">
+<b>For the defense:</b> Kung mangutana sila "what's your inheritance/polymorphism/composition/encapsulation" — point direct sa chunks diri nga naa'y "Why" label. Kung "what's hardest" — ang <code class="inline">strip_markup()</code> state machine (Joven) ug ang <code class="inline">CleaningHistory.apply()</code>/<code class="inline">undo_last()</code> (Hariette) ang best example (naa'y real logic, dili lang basta simple loop). Good luck sa defense! 🎓
+</div>
+
+</main>
+</body>
+</html>
